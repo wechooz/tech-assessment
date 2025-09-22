@@ -1,5 +1,4 @@
 var builder = DistributedApplication.CreateBuilder(args);
-
 var sqlServerPassword = builder.AddParameter("sql-server-password", true);
 var sqlServer = builder.AddSqlServer("sql-server", sqlServerPassword, 5678)
                         .WithContainerName("sql_server")
@@ -14,11 +13,10 @@ var cache = builder.AddRedis("cache")
                         .WithContainerName("redis_insight")
                         .WithLifetime(ContainerLifetime.Persistent)
                     );
-
 builder.AddProject<Projects.WeChooz_TechAssessment_Web>("webfrontend")
     .AddNpmRestore()
     .WithExternalHttpEndpoints()
     .WithReference(cache).WaitFor(cache)
+    .WithReference(formationDb).WaitFor(formationDb)
     ;
-
 builder.Build().Run();

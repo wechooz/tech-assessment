@@ -1,0 +1,13 @@
+node_modules
+dist
+wwwroot
+*.min.js
+*.min.css
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local

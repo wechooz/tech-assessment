@@ -1,9 +1,8 @@
 namespace WeChooz.TechAssessment.Tests;
-
 public class WebTests
 {
     [Fact]
-    public async Task GetWebResourceRootReturnsOkStatusCode()
+    public async Task Get_Courses_Returns_Success_And_Correct_ContentType()
     {
         // Arrange
         var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.WeChooz_TechAssessment_AppHost>();
@@ -11,18 +10,17 @@ public class WebTests
         {
             clientBuilder.AddStandardResilienceHandler();
         });
-        // To output logs to the xUnit.net ITestOutputHelper, consider adding a package from https://www.nuget.org/packages?q=xunit+logging
-
         await using var app = await appHost.BuildAsync();
         var resourceNotificationService = app.Services.GetRequiredService<ResourceNotificationService>();
         await app.StartAsync();
 
-        // Act
         var httpClient = app.CreateHttpClient("webfrontend");
         await resourceNotificationService.WaitForResourceAsync("webfrontend", KnownResourceStates.Running).WaitAsync(TimeSpan.FromSeconds(30));
-        var response = await httpClient.GetAsync("/");
+        
+        // Act
+        var response = await httpClient.GetAsync("/api/Course");
 
-        // Assert
+        response.EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 }

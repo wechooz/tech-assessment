@@ -1,31 +1,76 @@
 {
   "compilerOptions": {
-    "composite": true,
-    "noImplicitAny": true,
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
-    "target": "es6",
-    "jsx": "react-jsx",
-    "lib": [ "es2024", "dom" ],
-    "allowJs": false,
-    "declaration": true,
-    "moduleResolution": "node",
-    "esModuleInterop": true,
     "skipLibCheck": true,
+    
+    /* Bundler mode */
+    "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
-    "allowSyntheticDefaultImports": true,
-    "sourceMap": true,
-    "strict": true,
-    "forceConsistentCasingInFileNames": true,
-    "noFallthroughCasesInSwitch": true,
     "resolveJsonModule": true,
-    "noEmit": true
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    
+    /* Additional strict checks */
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "useUnknownInCatchVariables": true,
+    "alwaysStrict": true,
+    
+    /* Module resolution */
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./ClientApp/src/*"],
+      "@/components/*": ["./ClientApp/src/components/*"],
+      "@/pages/*": ["./ClientApp/src/pages/*"],
+      "@/hooks/*": ["./ClientApp/src/hooks/*"],
+      "@/utils/*": ["./ClientApp/src/utils/*"],
+      "@/types/*": ["./ClientApp/src/types/*"],
+      "@/store/*": ["./ClientApp/src/store/*"],
+      "@/api/*": ["./ClientApp/src/api/*"]
+    },
+    
+    /* Interop */
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    
+    /* Source maps */
+    "sourceMap": true,
+    "declaration": false,
+    "declarationMap": false
   },
   "include": [
-    "vite.config.ts",
-    "ClientApp",
+    "ClientApp/**/*",
     "vite-env.d.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "dist",
+    "wwwroot",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx"
+  ],
+  "references": [
+    { "path": "./tsconfig.node.json" }
   ]
 }
