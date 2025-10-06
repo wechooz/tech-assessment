@@ -55,4 +55,14 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Tables" />
+  </ItemGroup>
+  <ItemGroup>
+    <Build Include="Tables\Trainers.sql" />
+    <Build Include="Tables\Courses.sql" />
+    <Build Include="Tables\Sessions.sql" />
+    <Build Include="Tables\Participants.sql" />
+    <Build Include="Tables\SessionParticipants.sql" />
+  </ItemGroup>
 </Project>

@@ -13,7 +13,9 @@ namespace WeChooz.TechAssessment.Web.Domain.Entities
         public int DurationDays { get; set; }
         public Audience TargetAudience { get; set; }
         public int MaxCapacity { get; set; }
+        public int TrainerId { get; set; }
         public Trainer Trainer{ get; set; }
+
         public ICollection<Session> Sessions { get; set; } = new List<Session>();
     }
 }
