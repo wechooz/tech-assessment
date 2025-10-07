@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Vite.AspNetCore;
+using WeChooz.TechAssessment.Web.Infrastructure.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,9 @@ builder.Services.Configure<RazorViewEngineOptions>(options =>
 {
     options.ViewLocationFormats.Add("/{1}/_Views/{0}" + RazorViewEngine.ViewExtension);
 });
+
+builder.Services.AddRepositories(sqlServerConnectionString);
+
 builder.Services.AddAuthentication("Cookies")
     .AddCookie("Cookies", options =>
     {
@@ -29,7 +33,6 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("Formation", policy => policy.Combine(defaultPolicy).RequireRole("formation"));
     options.AddPolicy("Sales", policy => policy.Combine(defaultPolicy).RequireRole("sales"));
 });
-
 
 builder.Services.AddViteServices(options =>
 {

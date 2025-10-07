@@ -1,12 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
-using WeChooz.TechAssessment.Web.Domain.Enums;
+﻿using WeChooz.TechAssessment.Web.Domain.Enums;
 
 namespace WeChooz.TechAssessment.Web.Domain.Entities
 {
-    public class Session
+    public class Session : BaseEntity
     {
-        [Key]
-        public int Id { get; set; }
         public int CourseId { get; set; }
         public Course Course { get; set; } = default!;
         public DateTime StartDate { get; set; }

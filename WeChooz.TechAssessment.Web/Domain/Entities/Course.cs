@@ -1,12 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
-using WeChooz.TechAssessment.Web.Domain.Enums;
+﻿using WeChooz.TechAssessment.Web.Domain.Enums;
 
 namespace WeChooz.TechAssessment.Web.Domain.Entities
 {
-    public class Course
+    public class Course : BaseEntity
     {
-        [Key]
-        public int Id { get; set; }
         public string Name { get; set; } = default!;
         public string ShortDescription { get; set; } = default!;
         public string LongDescriptionMarkdown { get; set; } = default!;

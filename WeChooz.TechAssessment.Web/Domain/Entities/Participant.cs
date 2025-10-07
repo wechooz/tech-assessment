@@ -1,11 +1,7 @@
-﻿using System.ComponentModel.DataAnnotations;
-
-namespace WeChooz.TechAssessment.Web.Domain.Entities
+﻿namespace WeChooz.TechAssessment.Web.Domain.Entities
 {
-    public class Participant
+    public class Participant : BaseEntity
     {
-        [Key]
-        public int Id { get; set; }
         public string FirstName { get; set; } = default!;
         public string LastName { get; set; } = default!;
         public string Email { get; set; } = default!;
