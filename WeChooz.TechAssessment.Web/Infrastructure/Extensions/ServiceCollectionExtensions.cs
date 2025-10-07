@@ -8,11 +8,8 @@ namespace WeChooz.TechAssessment.Web.Infrastructure.Extensions;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddRepositories(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddRepositories(this IServiceCollection services)
     {
-        services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(connectionString));
-
         services.AddScoped<ICourseRepository, CourseRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<ITrainerRepository, TrainerRepository>();

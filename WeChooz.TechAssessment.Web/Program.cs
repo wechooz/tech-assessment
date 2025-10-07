@@ -2,14 +2,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Vite.AspNetCore;
 using WeChooz.TechAssessment.Web.Infrastructure.Extensions;
+using WeChooz.TechAssessment.Web.Endpoints;
+using WeChooz.TechAssessment.Web.Infrastructure.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
 
-var sqlServerConnectionString = builder.Configuration.GetConnectionString("formation") ?? throw new InvalidOperationException("Connection string 'formation' not found.");
-var redisConnectionString = builder.Configuration.GetConnectionString("cache") ?? throw new InvalidOperationException("Connection string 'cache' not found.");
+builder.AddSqlServerDbContext<AppDbContext>("formation");
 
 builder.Services.AddControllersWithViews();
 builder.Services.Configure<RazorViewEngineOptions>(options =>
@@ -17,7 +17,14 @@ builder.Services.Configure<RazorViewEngineOptions>(options =>
     options.ViewLocationFormats.Add("/{1}/_Views/{0}" + RazorViewEngine.ViewExtension);
 });
 
-builder.Services.AddRepositories(sqlServerConnectionString);
+builder.Services.AddRepositories();
+builder.Services.AddServices();
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new() { Title = "WeChooz Training Management API", Version = "v1" });
+});
 
 builder.Services.AddAuthentication("Cookies")
     .AddCookie("Cookies", options =>
@@ -52,6 +59,16 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "WeChooz Training Management API v1");
+        options.RoutePrefix = "swagger";
+    });
+}
+
 app.UseHttpsRedirection();
 
 app.UseAntiforgery();
@@ -60,6 +77,10 @@ app.MapStaticAssets();
 
 app.UseRouting();
 app.MapDefaultEndpoints();
+
+app.MapCourseEndpoints();
+app.MapSessionEndpoints();
+app.MapParticipantEndpoints();
 
 app.MapControllers();
 
