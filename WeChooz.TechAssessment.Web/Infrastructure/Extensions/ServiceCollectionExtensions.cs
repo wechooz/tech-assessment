@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using WeChooz.TechAssessment.Web.Application.Services;
 using WeChooz.TechAssessment.Web.Domain.Interfaces;
 using WeChooz.TechAssessment.Web.Infrastructure.Data;
 using WeChooz.TechAssessment.Web.Infrastructure.Repositories;
@@ -16,6 +17,15 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<ITrainerRepository, TrainerRepository>();
         services.AddScoped<IParticipantRepository, ParticipantRepository>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddServices(this IServiceCollection services)
+    {
+        services.AddScoped<ICourseService, CourseService>();
+        services.AddScoped<ISessionService, SessionService>();
+        services.AddScoped<IParticipantService, ParticipantService>();
 
         return services;
     }

@@ -34,7 +34,7 @@ public class SessionRepository : BaseRepository<Session>, ISessionRepository
     public async Task<IEnumerable<Session>> GetUpcomingSessionsAsync()
     {
         var now = DateTime.UtcNow;
-        
+
         return await _dbSet
             .Include(s => s.Course)
             .Include(s => s.Participants)
@@ -63,11 +63,9 @@ public class SessionRepository : BaseRepository<Session>, ISessionRepository
         if (session == null)
             return false;
 
-        // Check if participant is already enrolled
         if (session.Participants.Any(p => p.Id == participantId))
             return false;
 
-        // Check capacity
         if (session.Participants.Count >= session.Course.MaxCapacity)
             return false;
 

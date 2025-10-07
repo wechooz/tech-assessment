@@ -18,6 +18,14 @@ public class ParticipantRepository : BaseRepository<Participant>, IParticipantRe
             .FirstOrDefaultAsync(p => p.Email == email);
     }
 
+    public async Task<Participant?> GetWithSessionsAsync(int id)
+    {
+        return await _dbSet
+            .Include(p => p.Sessions
+                .OrderBy(s => s.StartDate))
+            .FirstOrDefaultAsync(p => p.Id == id);
+    }
+
     public async Task<IEnumerable<Participant>> GetBySessionIdAsync(int sessionId)
     {
         return await _dbSet
