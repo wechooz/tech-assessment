@@ -47,7 +47,7 @@ class AdminApiService {
           }
         );
 
-        console.log('Backend login response:', response); // Debug logging
+        console.log('Backend login response:', response);
 
         if (!response.role || !response.name) {
           throw new Error('Invalid login response from server');
