@@ -13,6 +13,29 @@ public class CourseRepository : BaseRepository<Course>, ICourseRepository
     {
     }
 
+    public override async Task<IEnumerable<Course>> GetAllAsync()
+    {
+        return await _dbSet
+            .Select(c => new Course
+        {
+            Id = c.Id,
+            Name = c.Name,
+            ShortDescription = c.ShortDescription,
+            LongDescriptionMarkdown = c.LongDescriptionMarkdown,
+            DurationDays = c.DurationDays,
+            TargetAudience = c.TargetAudience,
+            MaxCapacity = c.MaxCapacity,
+            TrainerId = c.TrainerId,
+            Trainer = new Trainer
+            {
+                Id = c.Trainer.Id,
+                FirstName = c.Trainer.FirstName,
+                LastName = c.Trainer.LastName
+            }
+        })
+        .OrderBy(c => c.Name)
+            .ToListAsync();
+    }
     public async Task<Course?> GetWithSessionsAsync(int courseId)
     {
         return await _dbSet

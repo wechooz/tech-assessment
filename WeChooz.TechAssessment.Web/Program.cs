@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.EntityFrameworkCore;
 using Vite.AspNetCore;
-using WeChooz.TechAssessment.Web.Endpoints;
 using WeChooz.TechAssessment.Web.Infrastructure.Data;
 using WeChooz.TechAssessment.Web.Infrastructure.Extensions;
 using WeChooz.TechAssessment.Web.Infrastructure.Services;
@@ -100,10 +99,6 @@ app.MapStaticAssets();
 
 app.UseRouting();
 app.MapDefaultEndpoints();
-
-app.MapCourseEndpoints();
-app.MapSessionEndpoints();
-app.MapParticipantEndpoints();
 
 app.MapControllers();
 

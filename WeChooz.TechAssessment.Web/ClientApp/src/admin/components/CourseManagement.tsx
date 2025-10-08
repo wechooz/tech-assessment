@@ -31,10 +31,8 @@ const CourseManagement: React.FC = () => {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const [coursesData, trainersData] = await Promise.all([
-        AdminApiService.getCourses(), AdminApiService.getTrainers()
-      ]);
-      setCourses(coursesData); setTrainers(trainersData);
+      const coursesData = await AdminApiService.getCourses();
+      setCourses(coursesData);
     } catch (error) {
       notifications.show({ title: 'Erreur', message: 'Impossible de charger les données', color: 'red' });
     } finally { setIsLoading(false); }
