@@ -1,9 +1,11 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.EntityFrameworkCore;
 using Vite.AspNetCore;
-using WeChooz.TechAssessment.Web.Infrastructure.Extensions;
 using WeChooz.TechAssessment.Web.Endpoints;
 using WeChooz.TechAssessment.Web.Infrastructure.Data;
+using WeChooz.TechAssessment.Web.Infrastructure.Extensions;
+using WeChooz.TechAssessment.Web.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +21,8 @@ builder.Services.Configure<RazorViewEngineOptions>(options =>
 
 builder.Services.AddRepositories();
 builder.Services.AddServices();
+builder.Services.AddScoped<DatabaseSeedingService>();
+
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -51,6 +55,25 @@ builder.Services.AddViteServices(options =>
 });
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var seedingService = scope.ServiceProvider.GetRequiredService<DatabaseSeedingService>();
+    try
+    {
+        Console.WriteLine("Applying database migrations...");
+        await context.Database.MigrateAsync();
+        Console.WriteLine("Database migrations applied successfully");
+
+        await seedingService.SeedAsync();
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"❌ Migration error: {ex.Message}");
+        throw;
+    }
+}
 
 if (!app.Environment.IsDevelopment())
 {

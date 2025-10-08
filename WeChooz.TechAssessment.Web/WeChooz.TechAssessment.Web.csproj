@@ -29,6 +29,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="ClientApp\src\public\Components\" />
+    <Folder Include="ClientApp\src\public\Types\" />
+    <Folder Include="ClientApp\src\public\Services\" />
     <Folder Include="Endpoints\" />
     <Folder Include="DTOs\" />
     <Folder Include="Services\" />
