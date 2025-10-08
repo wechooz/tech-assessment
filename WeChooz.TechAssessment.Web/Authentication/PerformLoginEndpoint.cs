@@ -17,9 +17,9 @@ public class PerformLoginEndpoint : Ardalis.ApiEndpoints.EndpointBaseAsync.WithR
         }
         if (request.Login == "formation" || request.Login == "sales")
         {
-            var principal = new ClaimsPrincipal([new ClaimsIdentity([new Claim(ClaimTypes.Role, request.Login), new Claim(ClaimTypes.Name, request.Login)])]);
+            var principal = new ClaimsPrincipal([new ClaimsIdentity([new Claim(ClaimTypes.Role, request.Login), new Claim(ClaimTypes.Name, request.Login)], "Cookies")]);
             await HttpContext.SignInAsync(principal);
-            return Ok(principal.Claims);
+            return Ok(new { Role = request.Login, Name = request.Login });
         }
         return Unauthorized();
     }
