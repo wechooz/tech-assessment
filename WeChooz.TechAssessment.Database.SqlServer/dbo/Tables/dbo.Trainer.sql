@@ -1,0 +1,8 @@
+CREATE TABLE [dbo].[Trainer]
+(
+    [Id] INT IDENTITY(1, 1) NOT NULL CONSTRAINT [PK_Trainer] PRIMARY KEY,
+    [FirstName] NVARCHAR(100) NOT NULL,
+    [LastName] NVARCHAR(100) NOT NULL,
+    [Email] NVARCHAR(256) NOT NULL CONSTRAINT [UQ_Trainer_Email] UNIQUE
+);
+GO

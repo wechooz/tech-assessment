@@ -55,4 +55,23 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <None Include="PublishProfiles\AspireLocal.publish.xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Build Include="dbo\Tables\dbo.Course.sql" />
+    <Build Include="dbo\Tables\dbo.Enrollment.sql" />
+    <Build Include="dbo\Tables\dbo.Participant.sql" />
+    <Build Include="dbo\Tables\dbo.Session.sql" />
+    <Build Include="dbo\Tables\dbo.Trainer.sql" />
+  </ItemGroup>
+  <ItemGroup>
+    <PostDeploy Include="Scripts\PostDeployment.sql" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="dbo\" />
+    <Folder Include="dbo\Tables\" />
+    <Folder Include="Scripts\" />
+    <Folder Include="PublishProfiles\" />
+  </ItemGroup>
 </Project>
