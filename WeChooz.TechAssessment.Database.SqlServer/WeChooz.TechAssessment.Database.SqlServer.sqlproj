@@ -54,6 +54,7 @@
     <None Include="WeChooz.TechAssessment.Database.SqlServer.publish.xml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="Scripts\formation-bootstrap.sql" />
   </ItemGroup>
   <ItemGroup>
     <None Include="PublishProfiles\AspireLocal.publish.xml" />

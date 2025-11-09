@@ -1,6 +1,10 @@
+using System.Data;
+using System.Data.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.Data.SqlClient;
 using Vite.AspNetCore;
+using WeChooz.TechAssessment.Web.Public;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +34,14 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("Sales", policy => policy.Combine(defaultPolicy).RequireRole("sales"));
 });
 
+builder.Services.AddScoped<DbConnection>(sp =>
+{
+    var cs = builder.Configuration.GetConnectionString("formation")
+             ?? throw new InvalidOperationException("Missing connection string 'formation'.");
+
+    return new SqlConnection(cs);
+});
+builder.Services.AddScoped<IDbConnection>(sp => sp.GetRequiredService<DbConnection>());
 
 builder.Services.AddViteServices(options =>
 {
@@ -88,4 +100,7 @@ if (app.Environment.IsDevelopment())
     app.UseWebSockets();
     app.UseViteDevelopmentServer(true);
 }
+
+app.MapPublicSessionsEndpoints();
+
 app.Run();

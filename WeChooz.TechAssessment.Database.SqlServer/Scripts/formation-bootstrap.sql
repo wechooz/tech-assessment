@@ -1,0 +1,201 @@
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+
+BEGIN TRY
+    BEGIN TRAN;
+
+    IF OBJECT_ID(N'[dbo].[Course]', N'U') IS NULL
+    BEGIN
+        CREATE TABLE [dbo].[Course]
+        (
+            [Id] INT IDENTITY(1, 1) NOT NULL CONSTRAINT [PK_Course] PRIMARY KEY,
+            [Title] NVARCHAR(200) NOT NULL,
+            [ShortDescription] NVARCHAR(400) NULL,
+            [LongDescriptionHtml] NVARCHAR(MAX) NULL,
+            [Audience] NVARCHAR(32) NOT NULL,
+            [DeliveryMode] NVARCHAR(32) NOT NULL,
+            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_Course_CreatedAt] DEFAULT SYSUTCDATETIME()
+        );
+    END;
+
+    IF OBJECT_ID(N'[dbo].[Trainer]', N'U') IS NULL
+    BEGIN
+        CREATE TABLE [dbo].[Trainer]
+        (
+            [Id] INT IDENTITY(1, 1) NOT NULL CONSTRAINT [PK_Trainer] PRIMARY KEY,
+            [FirstName] NVARCHAR(100) NOT NULL,
+            [LastName] NVARCHAR(100) NOT NULL,
+            [Email] NVARCHAR(256) NOT NULL CONSTRAINT [UQ_Trainer_Email] UNIQUE
+        );
+    END;
+
+    IF OBJECT_ID(N'[dbo].[Participant]', N'U') IS NULL
+    BEGIN
+        CREATE TABLE [dbo].[Participant]
+        (
+            [Id] INT IDENTITY(1, 1) NOT NULL CONSTRAINT [PK_Participant] PRIMARY KEY,
+            [FirstName] NVARCHAR(100) NOT NULL,
+            [LastName] NVARCHAR(100) NOT NULL,
+            [Email] NVARCHAR(256) NOT NULL,
+            [CompanyName] NVARCHAR(200) NULL
+        );
+    END;
+
+    IF OBJECT_ID(N'[dbo].[Session]', N'U') IS NULL
+    BEGIN
+        CREATE TABLE [dbo].[Session]
+        (
+            [Id] INT IDENTITY(1, 1) NOT NULL CONSTRAINT [PK_Session] PRIMARY KEY,
+            [CourseId] INT NOT NULL,
+            [TrainerId] INT NULL,
+            [StartDate] DATETIME2 NOT NULL,
+            [DurationHours] INT NOT NULL CONSTRAINT [CK_Session_DurationHours_Positive] CHECK ([DurationHours] > 0),
+            [SeatsTotal] INT NOT NULL CONSTRAINT [CK_Session_SeatsTotal_NonNegative] CHECK ([SeatsTotal] >= 0),
+            [SeatsTaken] INT NOT NULL CONSTRAINT [DF_Session_SeatsTaken] DEFAULT (0),
+            [DeliveryMode] NVARCHAR(32) NOT NULL,
+            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_Session_CreatedAt] DEFAULT SYSUTCDATETIME(),
+            CONSTRAINT [CK_Session_SeatsTaken_Range] CHECK ([SeatsTaken] >= 0 AND [SeatsTaken] <= [SeatsTotal]),
+            CONSTRAINT [FK_Session_Course] FOREIGN KEY ([CourseId]) REFERENCES [dbo].[Course] ([Id]),
+            CONSTRAINT [FK_Session_Trainer] FOREIGN KEY ([TrainerId]) REFERENCES [dbo].[Trainer] ([Id])
+        );
+    END;
+
+    IF OBJECT_ID(N'[dbo].[Enrollment]', N'U') IS NULL
+    BEGIN
+        CREATE TABLE [dbo].[Enrollment]
+        (
+            [SessionId] INT NOT NULL,
+            [ParticipantId] INT NOT NULL,
+            CONSTRAINT [PK_Enrollment] PRIMARY KEY CLUSTERED ([SessionId], [ParticipantId]),
+            CONSTRAINT [FK_Enrollment_Session] FOREIGN KEY ([SessionId]) REFERENCES [dbo].[Session] ([Id]) ON DELETE CASCADE,
+            CONSTRAINT [FK_Enrollment_Participant] FOREIGN KEY ([ParticipantId]) REFERENCES [dbo].[Participant] ([Id]) ON DELETE CASCADE
+        );
+    END;
+
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Course_Audience' AND object_id = OBJECT_ID(N'[dbo].[Course]'))
+    BEGIN
+        CREATE NONCLUSTERED INDEX [IX_Course_Audience] ON [dbo].[Course] ([Audience]);
+    END;
+
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Course_DeliveryMode' AND object_id = OBJECT_ID(N'[dbo].[Course]'))
+    BEGIN
+        CREATE NONCLUSTERED INDEX [IX_Course_DeliveryMode] ON [dbo].[Course] ([DeliveryMode]);
+    END;
+
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Participant_Email' AND object_id = OBJECT_ID(N'[dbo].[Participant]'))
+    BEGIN
+        CREATE NONCLUSTERED INDEX [IX_Participant_Email] ON [dbo].[Participant] ([Email]);
+    END;
+
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Session_StartDate' AND object_id = OBJECT_ID(N'[dbo].[Session]'))
+    BEGIN
+        CREATE NONCLUSTERED INDEX [IX_Session_StartDate] ON [dbo].[Session] ([StartDate]);
+    END;
+
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Session_CourseId' AND object_id = OBJECT_ID(N'[dbo].[Session]'))
+    BEGIN
+        CREATE NONCLUSTERED INDEX [IX_Session_CourseId] ON [dbo].[Session] ([CourseId]);
+    END;
+
+    COMMIT;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK;
+    THROW;
+END CATCH;
+GO
+
+PRINT 'Seeding sample trainers...';
+
+MERGE [dbo].[Trainer] AS target
+USING (VALUES
+    (N'Amelie', N'Guillot', N'amelie.guillot@wechooz.fr'),
+    (N'Louis', N'Morel', N'louis.morel@wechooz.fr')
+) AS source ([FirstName], [LastName], [Email])
+    ON target.[Email] = source.[Email]
+WHEN NOT MATCHED THEN
+    INSERT ([FirstName], [LastName], [Email])
+    VALUES (source.[FirstName], source.[LastName], source.[Email]);
+GO
+
+PRINT 'Seeding sample courses...';
+
+MERGE [dbo].[Course] AS target
+USING (VALUES
+    (N'Atelier Gouvernance Locale', N'Comprendre les principes essentiels de la gouvernance locale.', N'<p>Une journee complete pour couvrir les responsabilites cles et les leviers d''action.</p>', N'elu', N'presentiel'),
+    (N'Leadership Presidentiel', N'Outiller les presidents pour animer leurs equipes.', N'<p>Focus sur la communication strategique et la prise de decision collective.</p>', N'president', N'distance'),
+    (N'Mobilisation Citoyenne', N'Creer du lien avec les habitants et partenaires.', N'<p>Methodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.</p>', N'elu', N'distance')
+) AS source ([Title], [ShortDescription], [LongDescriptionHtml], [Audience], [DeliveryMode])
+    ON target.[Title] = source.[Title]
+WHEN NOT MATCHED THEN
+    INSERT ([Title], [ShortDescription], [LongDescriptionHtml], [Audience], [DeliveryMode])
+    VALUES (source.[Title], source.[ShortDescription], source.[LongDescriptionHtml], source.[Audience], source.[DeliveryMode]);
+GO
+
+PRINT 'Seeding sample sessions...';
+
+DECLARE @UtcNow DATETIME2 = SYSUTCDATETIME();
+
+;WITH CourseRefs AS (
+    SELECT [Title], [Id]
+    FROM [dbo].[Course]
+    WHERE [Title] IN (
+        N'Atelier Gouvernance Locale',
+        N'Leadership Presidentiel',
+        N'Mobilisation Citoyenne'
+    )
+),
+TrainerRefs AS (
+    SELECT [Email], [Id]
+    FROM [dbo].[Trainer]
+    WHERE [Email] IN (
+        N'amelie.guillot@wechooz.fr',
+        N'louis.morel@wechooz.fr'
+    )
+),
+SourceSessions AS (
+    SELECT *
+    FROM (VALUES
+        (N'Atelier Gouvernance Locale', N'amelie.guillot@wechooz.fr', CAST('2025-01-08T09:00:00' AS DATETIME2), 6, 20, 5, N'presentiel'),
+        (N'Atelier Gouvernance Locale', N'louis.morel@wechooz.fr', CAST('2025-02-12T09:00:00' AS DATETIME2), 6, 18, 0, N'presentiel'),
+        (N'Leadership Presidentiel', N'amelie.guillot@wechooz.fr', CAST('2025-01-22T13:00:00' AS DATETIME2), 4, 25, 10, N'distance'),
+        (N'Mobilisation Citoyenne', N'louis.morel@wechooz.fr', CAST('2025-01-15T10:00:00' AS DATETIME2), 3, 30, 8, N'distance'),
+        (N'Mobilisation Citoyenne', NULL, CAST('2025-02-05T10:00:00' AS DATETIME2), 3, 24, 0, N'presentiel')
+    ) AS v ([CourseTitle], [TrainerEmail], [StartDate], [DurationHours], [SeatsTotal], [SeatsTaken], [DeliveryMode])
+)
+MERGE [dbo].[Session] AS target
+USING (
+    SELECT
+        c.[Id] AS [CourseId],
+        t.[Id] AS [TrainerId],
+        s.[StartDate],
+        s.[DurationHours],
+        s.[SeatsTotal],
+        s.[SeatsTaken],
+        s.[DeliveryMode]
+    FROM SourceSessions AS s
+    INNER JOIN CourseRefs AS c ON c.[Title] = s.[CourseTitle]
+    LEFT JOIN TrainerRefs AS t ON t.[Email] = s.[TrainerEmail]
+) AS source
+    ON target.[CourseId] = source.[CourseId]
+   AND target.[StartDate] = source.[StartDate]
+WHEN NOT MATCHED THEN
+    INSERT (
+        [CourseId],
+        [TrainerId],
+        [StartDate],
+        [DurationHours],
+        [SeatsTotal],
+        [SeatsTaken],
+        [DeliveryMode]
+    )
+    VALUES (
+        source.[CourseId],
+        source.[TrainerId],
+        source.[StartDate],
+        source.[DurationHours],
+        source.[SeatsTotal],
+        source.[SeatsTaken],
+        source.[DeliveryMode]
+    );
+GO
