@@ -3,7 +3,9 @@ PRINT 'Seeding sample trainers...';
 MERGE [dbo].[Trainer] AS target
 USING (VALUES
     (N'Amelie', N'Guillot', N'amelie.guillot@wechooz.fr'),
-    (N'Louis', N'Morel', N'louis.morel@wechooz.fr')
+    (N'Louis', N'Morel', N'louis.morel@wechooz.fr'),
+    (N'Nora', N'Petit', N'nora.petit@wechooz.fr'),
+    (N'Ismael', N'Bernard', N'ismael.bernard@wechooz.fr')
 ) AS source ([FirstName], [LastName], [Email])
     ON target.[Email] = source.[Email]
 WHEN NOT MATCHED THEN
@@ -17,7 +19,10 @@ MERGE [dbo].[Course] AS target
 USING (VALUES
     (N'Atelier Gouvernance Locale', N'Comprendre les principes essentiels de la gouvernance locale.', N'<p>Une journee complete pour couvrir les responsabilites cles et les leviers d''action.</p>', N'elu', N'presentiel'),
     (N'Leadership Presidentiel', N'Outiller les presidents pour animer leurs equipes.', N'<p>Focus sur la communication strategique et la prise de decision collective.</p>', N'president', N'distance'),
-    (N'Mobilisation Citoyenne', N'Creer du lien avec les habitants et partenaires.', N'<p>Methodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.</p>', N'elu', N'distance')
+    (N'Mobilisation Citoyenne', N'Creer du lien avec les habitants et partenaires.', N'<p>Methodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.</p>', N'elu', N'distance'),
+    (N'Concertation Territoriale Moderne', N'Mettre en place une concertation efficace avec les territoires.', N'<p>Ateliers immersifs pour structurer les reunions publiques et aligner les messages locaux.</p>', N'elu', N'presentiel'),
+    (N'Pilotage Strategique du CSE', N'Structurer une feuille de route perenne pour le CSE.', N'<p>Outils concrets pour suivre les indicateurs et prioriser les chantiers collectifs.</p>', N'president', N'distance'),
+    (N'Communication de Crise Sociale', N'Adopter les bons reflexes face aux situations sensibles.', N'<p>Simulations de crise et plans de communication multi-canal.</p>', N'president', N'presentiel')
 ) AS source ([Title], [ShortDescription], [LongDescriptionHtml], [Audience], [DeliveryMode])
     ON target.[Title] = source.[Title]
 WHEN NOT MATCHED THEN
@@ -33,7 +38,10 @@ PRINT 'Seeding sample sessions (dates are illustrative examples)...';
     WHERE [Title] IN (
         N'Atelier Gouvernance Locale',
         N'Leadership Presidentiel',
-        N'Mobilisation Citoyenne'
+        N'Mobilisation Citoyenne',
+        N'Concertation Territoriale Moderne',
+        N'Pilotage Strategique du CSE',
+        N'Communication de Crise Sociale'
     )
 ),
 TrainerRefs AS (
@@ -41,7 +49,9 @@ TrainerRefs AS (
     FROM [dbo].[Trainer]
     WHERE [Email] IN (
         N'amelie.guillot@wechooz.fr',
-        N'louis.morel@wechooz.fr'
+        N'louis.morel@wechooz.fr',
+        N'nora.petit@wechooz.fr',
+        N'ismael.bernard@wechooz.fr'
     )
 ),
 SourceSessions AS (
@@ -49,9 +59,16 @@ SourceSessions AS (
     FROM (VALUES
         (N'Atelier Gouvernance Locale', N'amelie.guillot@wechooz.fr', CAST('2025-01-08T09:00:00' AS DATETIME2), 6, 20, 5, N'presentiel'),
         (N'Atelier Gouvernance Locale', N'louis.morel@wechooz.fr', CAST('2025-02-12T09:00:00' AS DATETIME2), 6, 18, 0, N'presentiel'),
+        (N'Atelier Gouvernance Locale', N'amelie.guillot@wechooz.fr', CAST('2025-03-26T09:00:00' AS DATETIME2), 6, 22, 7, N'presentiel'),
         (N'Leadership Presidentiel', N'amelie.guillot@wechooz.fr', CAST('2025-01-22T13:00:00' AS DATETIME2), 4, 25, 10, N'distance'),
+        (N'Leadership Presidentiel', N'louis.morel@wechooz.fr', CAST('2025-03-05T13:00:00' AS DATETIME2), 4, 22, 4, N'distance'),
         (N'Mobilisation Citoyenne', N'louis.morel@wechooz.fr', CAST('2025-01-15T10:00:00' AS DATETIME2), 3, 30, 8, N'distance'),
-        (N'Mobilisation Citoyenne', NULL, CAST('2025-02-05T10:00:00' AS DATETIME2), 3, 24, 0, N'presentiel')
+        (N'Mobilisation Citoyenne', NULL, CAST('2025-02-05T10:00:00' AS DATETIME2), 3, 24, 0, N'presentiel'),
+        (N'Mobilisation Citoyenne', N'amelie.guillot@wechooz.fr', CAST('2025-03-12T10:00:00' AS DATETIME2), 3, 24, 6, N'distance'),
+        (N'Concertation Territoriale Moderne', N'nora.petit@wechooz.fr', CAST('2025-01-29T09:30:00' AS DATETIME2), 5, 16, 3, N'presentiel'),
+        (N'Concertation Territoriale Moderne', N'nora.petit@wechooz.fr', CAST('2025-02-26T09:30:00' AS DATETIME2), 5, 18, 2, N'presentiel'),
+        (N'Pilotage Strategique du CSE', N'ismael.bernard@wechooz.fr', CAST('2025-02-18T14:00:00' AS DATETIME2), 4, 20, 9, N'distance'),
+        (N'Communication de Crise Sociale', N'louis.morel@wechooz.fr', CAST('2025-03-19T09:00:00' AS DATETIME2), 6, 18, 11, N'presentiel')
     ) AS v ([CourseTitle], [TrainerEmail], [StartDate], [DurationHours], [SeatsTotal], [SeatsTaken], [DeliveryMode])
 )
 MERGE [dbo].[Session] AS target

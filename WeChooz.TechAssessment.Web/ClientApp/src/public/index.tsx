@@ -17,7 +17,6 @@ import {
   Kbd,
   LoadingOverlay,
   MantineProvider,
-  Menu,
   Pagination,
   Paper,
   rem,
@@ -127,6 +126,13 @@ type SessionListItemDto = {
   deliveryMode: string;
   seatsLeft: number;
   trainerName?: string | null;
+};
+
+type PagedSessionsResponse = {
+  items: SessionListItemDto[];
+  total: number;
+  page: number;
+  pageSize: number;
 };
 
 type SessionDetailDto = {
@@ -407,11 +413,6 @@ function PublicCatalogue({
   onToggleColorScheme: () => void;
 }) {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const [density, setDensity] = useLocalStorage<"normal" | "compact">({
-    key: "wchz-density",
-    defaultValue: "normal",
-    getInitialValueInEffect: true,
-  });
   // Filters
   const [audience, setAudience] = useState<string | null>(null);
   const [mode, setMode] = useState<string | null>(null);
@@ -423,10 +424,13 @@ function PublicCatalogue({
   const [sortBy, setSortBy] = useState<SortKey>("startDate");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(1);
-  const pageSize = 12;
+  const pageSize = 5;
 
   // Data
-  const [items, setItems] = useState<SessionListItemDto[]>([]);
+  const [apiItems, setApiItems] = useState<SessionListItemDto[]>([]);
+  const [apiTotal, setApiTotal] = useState(0);
+  const [apiPage, setApiPage] = useState(1);
+  const [apiPageSize, setApiPageSize] = useState(pageSize);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -438,9 +442,9 @@ function PublicCatalogue({
   const [detailError, setDetailError] = useState<string | null>(null);
   const detailAbort = useRef<AbortController | null>(null);
 
-  const tableSpacing = density === "compact" ? "sm" : "md";
-  const rowPx = density === "compact" ? 34 : 44;
-  const tableVerticalSpacing = density === "compact" ? "xs" : "sm";
+  const tableSpacing = "sm";
+  const rowPx = 34;
+  const tableVerticalSpacing = "xs";
   const tableDensityStyle = useMemo(
     () =>
       ({
@@ -457,13 +461,17 @@ function PublicCatalogue({
 
   const listUrl = useMemo(
     () =>
-      buildQuery("/_api/public/sessions", {
+      buildQuery("/_api/public/sessions.paged", {
         audience: audience ?? undefined,
         mode: mode ?? undefined,
         startFrom: startFromIso,
         startTo: startToIso,
+        page,
+        pageSize,
+        sortBy,
+        sortDir,
       }),
-    [audience, mode, startFromIso, startToIso]
+    [audience, mode, page, pageSize, sortBy, sortDir, startFromIso, startToIso]
   );
 
   useEffect(() => {
@@ -471,11 +479,13 @@ function PublicCatalogue({
     setLoading(true);
     setError(null);
 
-    fetchJson<SessionListItemDto[]>(listUrl, { signal: controller.signal })
+    fetchJson<PagedSessionsResponse>(listUrl, { signal: controller.signal })
       .then((data) => {
         if (controller.signal.aborted) return;
-        setItems(data);
-        setPage(1);
+        setApiItems(data.items ?? []);
+        setApiTotal(typeof data.total === "number" ? data.total : 0);
+        setApiPage((prev) => (typeof data.page === "number" ? data.page : prev));
+        setApiPageSize((prev) => (typeof data.pageSize === "number" ? data.pageSize : prev));
       })
       .catch((err: any) => {
         if (controller.signal.aborted || err?.name === "AbortError") return;
@@ -491,13 +501,17 @@ function PublicCatalogue({
   }, [listUrl, refreshTick]);
 
   useEffect(() => {
-    setPage(1);
+    setPage((current) => (current === 1 ? current : 1));
   }, [searchDebounced]);
+
+  useEffect(() => {
+    setPage((current) => (current === 1 ? current : 1));
+  }, [audience, mode, sortBy, sortDir, startFromIso, startToIso]);
 
   const filtered = useMemo(() => {
     const query = searchDebounced.toLowerCase();
-    return query ? items.filter((item) => item.title.toLowerCase().includes(query)) : items;
-  }, [items, searchDebounced]);
+    return query ? apiItems.filter((item) => item.title.toLowerCase().includes(query)) : apiItems;
+  }, [apiItems, searchDebounced]);
 
   const sorted = useMemo(() => {
     const arr = [...filtered];
@@ -517,28 +531,31 @@ function PublicCatalogue({
     return arr;
   }, [filtered, sortBy, sortDir]);
 
-  const totalItems = sorted.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const totalItems = apiTotal;
+  const totalPages = Math.max(1, Math.ceil(Math.max(0, totalItems) / pageSize));
 
   useEffect(() => {
     setPage((current) => Math.min(current, totalPages));
   }, [totalPages]);
 
-  const startIndex = (page - 1) * pageSize;
-  const pageItems = sorted.slice(startIndex, startIndex + pageSize);
+  const currentPageForDisplay = Math.max(1, apiPage || page);
+  const effectivePageSize = Math.max(1, apiPageSize || pageSize);
+  const startIndex = (currentPageForDisplay - 1) * effectivePageSize;
+  const pageItems = sorted;
 
-  const showOverlay = loading && items.length > 0;
-  const showSkeletonRows = loading && items.length === 0 && !error;
-  const emptyState = !loading && !error && totalItems === 0;
+  const showOverlay = loading && apiItems.length > 0;
+  const showSkeletonRows = loading && apiItems.length === 0 && !error;
+  const emptyState = !loading && !error && pageItems.length === 0;
 
   const activeFilterCount =
     (audience ? 1 : 0) + (mode ? 1 : 0) + (range[0] || range[1] ? 1 : 0) + (searchDebounced ? 1 : 0);
   const filtersLabel = activeFilterCount
     ? `${activeFilterCount} filtre${activeFilterCount > 1 ? "s" : ""} actifs`
     : "Aucun filtre actif";
-  const rangeLabel = totalItems
-    ? `${startIndex + 1}-${Math.min(totalItems, startIndex + pageSize)} sur ${totalItems}`
-    : "0 formation";
+  const rangeLabel =
+    pageItems.length > 0 && totalItems > 0
+      ? `${startIndex + 1}-${Math.min(totalItems, startIndex + pageItems.length)} sur ${totalItems}`
+      : "0 formation";
   const themeTooltip = isDark ? "Passer en mode clair" : "Passer en mode sombre";
 
   const focusSearchInput = () => {
@@ -694,37 +711,6 @@ function PublicCatalogue({
                 size="lg"
               >
                 {isDark ? <IconSun size={18} /> : <IconMoon size={18} />}
-              </ActionIcon>
-            </Tooltip>
-            <Menu shadow="md" withinPortal>
-              <Menu.Target>
-                <Tooltip label="Parametres d'affichage">
-                  <Button variant="light" size="compact-sm">
-                    Affichage
-                  </Button>
-                </Tooltip>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Label>Densite des lignes</Menu.Label>
-                <Menu.Item
-                  onClick={() => setDensity("normal")}
-                  disabled={density === "normal"}
-                  rightSection={density === "normal" ? <Text size="xs" c="dimmed">Actif</Text> : undefined}
-                >
-                  Densite normale
-                </Menu.Item>
-                <Menu.Item
-                  onClick={() => setDensity("compact")}
-                  disabled={density === "compact"}
-                  rightSection={density === "compact" ? <Text size="xs" c="dimmed">Actif</Text> : undefined}
-                >
-                  Densite compacte
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-            <Tooltip label="Actualiser la liste">
-              <ActionIcon variant="subtle" aria-label="Actualiser la liste" onClick={triggerRefresh} disabled={loading}>
-                <IconRefresh size={18} />
               </ActionIcon>
             </Tooltip>
           </Group>
