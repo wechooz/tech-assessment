@@ -17,6 +17,7 @@ import {
   Kbd,
   LoadingOverlay,
   MantineProvider,
+  Menu,
   Pagination,
   Paper,
   rem,
@@ -31,7 +32,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
-import { useDebouncedValue, useDisclosure, useHotkeys } from "@mantine/hooks";
+import { useDebouncedValue, useDisclosure, useHotkeys, useLocalStorage } from "@mantine/hooks";
 
 type IconProps = React.ComponentPropsWithoutRef<"svg"> & { size?: number };
 
@@ -95,6 +96,26 @@ const IconArrowsSort = (props: IconProps) => (
   </SvgIcon>
 );
 
+const IconSun = (props: IconProps) => (
+  <SvgIcon {...props}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2" />
+    <path d="M12 20v2" />
+    <path d="M4.93 4.93l1.41 1.41" />
+    <path d="M17.66 17.66l1.41 1.41" />
+    <path d="M2 12h2" />
+    <path d="M20 12h2" />
+    <path d="M4.93 19.07l1.41-1.41" />
+    <path d="M17.66 6.34l1.41-1.41" />
+  </SvgIcon>
+);
+
+const IconMoon = (props: IconProps) => (
+  <SvgIcon {...props}>
+    <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3a7 7 0 1 0 11.5 11.5z" />
+  </SvgIcon>
+);
+
 /** ---------------- Types ---------------- **/
 type SessionListItemDto = {
   id: number;
@@ -129,6 +150,7 @@ type SessionDetailDto = {
 
 type SortKey = "startDate" | "title";
 type DateRange = [Date | null, Date | null];
+type ThemeColorScheme = "light" | "dark";
 
 /** ---------------- Constants ---------------- **/
 const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
@@ -164,6 +186,30 @@ const stickyHeaderStyle: React.CSSProperties = {
   zIndex: 2,
   backgroundColor: "var(--mantine-color-body)",
 };
+
+const appTheme = {
+  primaryColor: "indigo",
+  defaultRadius: "md",
+  components: {
+    Paper: {
+      defaultProps: {
+        p: "md",
+        shadow: "xs",
+      },
+    },
+    Button: {
+      defaultProps: {
+        radius: "md",
+      },
+    },
+    Table: {
+      defaultProps: {
+        highlightOnHover: true,
+        striped: true,
+      },
+    },
+  },
+} as const;
 
 function toRangeIso(date: Date, boundary: "start" | "end") {
   return new Date(
@@ -269,6 +315,18 @@ function parseInputDate(value: string) {
   return new Date(Date.UTC(year, month - 1, day));
 }
 
+function isTypingInInput(event: KeyboardEvent) {
+  const target = event.target as HTMLElement | null;
+  if (!target) {
+    return false;
+  }
+  if (target.isContentEditable) {
+    return true;
+  }
+  const tagName = target.tagName;
+  return tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT";
+}
+
 /** ---------------- Drawer Meta Row ---------------- **/
 function MetaRow({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -341,7 +399,19 @@ function DateRangeInputs({ value, onChange, style }: DateRangeInputsProps) {
 }
 
 /** ---------------- Component ---------------- **/
-export default function PublicCatalogue() {
+function PublicCatalogue({
+  colorScheme,
+  onToggleColorScheme,
+}: {
+  colorScheme: ThemeColorScheme;
+  onToggleColorScheme: () => void;
+}) {
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [density, setDensity] = useLocalStorage<"normal" | "compact">({
+    key: "wchz-density",
+    defaultValue: "normal",
+    getInitialValueInEffect: true,
+  });
   // Filters
   const [audience, setAudience] = useState<string | null>(null);
   const [mode, setMode] = useState<string | null>(null);
@@ -368,9 +438,17 @@ export default function PublicCatalogue() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const detailAbort = useRef<AbortController | null>(null);
 
-  useHotkeys([
-    ["mod+K", () => document.getElementById("searchBox")?.focus()],
-  ]);
+  const tableSpacing = density === "compact" ? "sm" : "md";
+  const rowPx = density === "compact" ? 34 : 44;
+  const tableVerticalSpacing = density === "compact" ? "xs" : "sm";
+  const tableDensityStyle = useMemo(
+    () =>
+      ({
+        "--table-tr-height": `${rowPx}px`,
+      }) as React.CSSProperties,
+    [rowPx]
+  );
+  const isDark = colorScheme === "dark";
 
   useEffect(() => () => detailAbort.current?.abort(), []);
 
@@ -461,6 +539,61 @@ export default function PublicCatalogue() {
   const rangeLabel = totalItems
     ? `${startIndex + 1}-${Math.min(totalItems, startIndex + pageSize)} sur ${totalItems}`
     : "0 formation";
+  const themeTooltip = isDark ? "Passer en mode clair" : "Passer en mode sombre";
+
+  const focusSearchInput = () => {
+    searchInputRef.current?.focus();
+  };
+
+  useHotkeys([
+    [
+      "mod+K",
+      (event) => {
+        event.preventDefault();
+        focusSearchInput();
+      },
+    ],
+    [
+      "/",
+      (event) => {
+        if (isTypingInInput(event)) {
+          return;
+        }
+        event.preventDefault();
+        focusSearchInput();
+      },
+    ],
+    [
+      "R",
+      (event) => {
+        if (isTypingInInput(event)) {
+          return;
+        }
+        event.preventDefault();
+        clearFilters();
+      },
+    ],
+    [
+      "ArrowLeft",
+      (event) => {
+        if (isTypingInInput(event)) {
+          return;
+        }
+        event.preventDefault();
+        setPage((value) => Math.max(1, value - 1));
+      },
+    ],
+    [
+      "ArrowRight",
+      (event) => {
+        if (isTypingInInput(event)) {
+          return;
+        }
+        event.preventDefault();
+        setPage((value) => Math.min(totalPages, value + 1));
+      },
+    ],
+  ]);
 
   function toggleSort(next: SortKey) {
     if (sortBy !== next) {
@@ -550,13 +683,51 @@ export default function PublicCatalogue() {
   return (
     <AppShell header={{ height: 64 }} padding="md">
       <AppShell.Header>
-        <Group h="100%" px="lg" justify="space-between">
+        <Group h="100%" px="lg" justify="space-between" gap="md" wrap="wrap">
           <Title order={3}>Formations - Catalogue public</Title>
-          <Tooltip label="Actualiser la liste">
-            <ActionIcon variant="subtle" aria-label="Actualiser la liste" onClick={triggerRefresh} disabled={loading}>
-              <IconRefresh size={18} />
-            </ActionIcon>
-          </Tooltip>
+          <Group gap="xs" wrap="wrap">
+            <Tooltip label={themeTooltip}>
+              <ActionIcon
+                variant="subtle"
+                aria-label={themeTooltip}
+                onClick={onToggleColorScheme}
+                size="lg"
+              >
+                {isDark ? <IconSun size={18} /> : <IconMoon size={18} />}
+              </ActionIcon>
+            </Tooltip>
+            <Menu shadow="md" withinPortal>
+              <Menu.Target>
+                <Tooltip label="Parametres d'affichage">
+                  <Button variant="light" size="compact-sm">
+                    Affichage
+                  </Button>
+                </Tooltip>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Label>Densite des lignes</Menu.Label>
+                <Menu.Item
+                  onClick={() => setDensity("normal")}
+                  disabled={density === "normal"}
+                  rightSection={density === "normal" ? <Text size="xs" c="dimmed">Actif</Text> : undefined}
+                >
+                  Densite normale
+                </Menu.Item>
+                <Menu.Item
+                  onClick={() => setDensity("compact")}
+                  disabled={density === "compact"}
+                  rightSection={density === "compact" ? <Text size="xs" c="dimmed">Actif</Text> : undefined}
+                >
+                  Densite compacte
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+            <Tooltip label="Actualiser la liste">
+              <ActionIcon variant="subtle" aria-label="Actualiser la liste" onClick={triggerRefresh} disabled={loading}>
+                <IconRefresh size={18} />
+              </ActionIcon>
+            </Tooltip>
+          </Group>
         </Group>
       </AppShell.Header>
 
@@ -606,6 +777,7 @@ export default function PublicCatalogue() {
                   <DateRangeInputs value={range} onChange={setRange} style={filterItemStyle} />
 
                   <TextInput
+                    ref={searchInputRef}
                     id="searchBox"
                     label="Recherche par titre"
                     placeholder="Ex : Gestion financiere"
@@ -693,10 +865,11 @@ export default function PublicCatalogue() {
                         <Table
                           striped
                           highlightOnHover
-                          horizontalSpacing="md"
-                          verticalSpacing="sm"
+                          horizontalSpacing={tableSpacing}
+                          verticalSpacing={tableVerticalSpacing}
                           stickyHeader
                           withColumnBorders
+                          style={tableDensityStyle}
                         >
                           <Table.Thead>
                             <Table.Tr>
@@ -736,7 +909,7 @@ export default function PublicCatalogue() {
                           <Table.Tbody>
                             {showSkeletonRows
                               ? Array.from({ length: 8 }).map((_, idx) => (
-                                  <Table.Tr key={`skeleton-${idx}`}>
+                                  <Table.Tr key={`skeleton-${idx}`} style={{ height: "var(--table-tr-height)" }}>
                                     {Array.from({ length: 7 }).map((__, cellIdx) => (
                                       <Table.Td key={`cell-${cellIdx}`}>
                                         <Skeleton height={14} radius="sm" />
@@ -748,7 +921,7 @@ export default function PublicCatalogue() {
                                   <Table.Tr
                                     key={item.id}
                                     onClick={() => openDetail(item.id)}
-                                    style={{ cursor: "pointer" }}
+                                    style={{ cursor: "pointer", minHeight: "var(--table-tr-height)" }}
                                   >
                                     <Table.Td>{dateFormatter.format(new Date(item.startDate))}</Table.Td>
                                     <Table.Td>
@@ -810,7 +983,11 @@ export default function PublicCatalogue() {
           onClose={handleDrawerClose}
           position="right"
           size="lg"
-          title={<Title order={4}>Detail de la formation</Title>}
+          title={
+            <Text fw={600} size="lg">
+              Detail de la formation
+            </Text>
+          }
         >
           <Box pos="relative">
             <LoadingOverlay visible={detailLoading} />
@@ -890,13 +1067,35 @@ export default function PublicCatalogue() {
   );
 }
 
+function ThemedPublicCatalogue() {
+  const [colorScheme, setColorScheme] = useLocalStorage<ThemeColorScheme>({
+    key: "wchz-color-scheme",
+    defaultValue: "light",
+    getInitialValueInEffect: true,
+  });
+
+  const toggleColorScheme = () => {
+    setColorScheme((current: ThemeColorScheme) => (current === "dark" ? "light" : "dark"));
+  };
+
+  return (
+    <MantineProvider
+      defaultColorScheme={colorScheme}
+      forceColorScheme={colorScheme}
+      theme={appTheme}
+    >
+      <PublicCatalogue colorScheme={colorScheme} onToggleColorScheme={toggleColorScheme} />
+    </MantineProvider>
+  );
+}
+
+export default ThemedPublicCatalogue;
+
 const rootElement = document.getElementById("react-app");
 if (rootElement) {
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
-      <MantineProvider defaultColorScheme="light">
-        <PublicCatalogue />
-      </MantineProvider>
+      <ThemedPublicCatalogue />
     </React.StrictMode>
   );
 }
