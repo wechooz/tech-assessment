@@ -17,6 +17,7 @@ import {
   Kbd,
   LoadingOverlay,
   MantineProvider,
+  Modal,
   Pagination,
   Paper,
   rem,
@@ -112,6 +113,13 @@ const IconSun = (props: IconProps) => (
 const IconMoon = (props: IconProps) => (
   <SvgIcon {...props}>
     <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3a7 7 0 1 0 11.5 11.5z" />
+  </SvgIcon>
+);
+
+const IconSettings = (props: IconProps) => (
+  <SvgIcon {...props}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
   </SvgIcon>
 );
 
@@ -385,7 +393,7 @@ function DateRangeInputs({ value, onChange, style }: DateRangeInputsProps) {
           value={startString}
           onChange={(event) => update(0, event.currentTarget.value)}
           size="sm"
-          aria-label="Date de debut"
+          aria-label="Date de début"
           style={{ flex: "1 1 150px" }}
         />
         <Text size="sm" c="dimmed">
@@ -441,6 +449,10 @@ function PublicCatalogue({
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const detailAbort = useRef<AbortController | null>(null);
+  const [adminModalOpened, { open: openAdminModal, close: closeAdminModal }] = useDisclosure(false);
+  const [adminLogin, setAdminLogin] = useState("");
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [adminError, setAdminError] = useState<string | null>(null);
 
   const tableSpacing = "sm";
   const rowPx = 34;
@@ -657,7 +669,7 @@ function PublicCatalogue({
       setDetail(data);
     } catch (err: any) {
       if (controller.signal.aborted || err?.name === "AbortError") return;
-      setDetailError(err?.message ?? "Impossible de charger le detail.");
+      setDetailError(err?.message ?? "Impossible de charger le détail.");
     } finally {
       if (!controller.signal.aborted) {
         setDetailLoading(false);
@@ -696,6 +708,69 @@ function PublicCatalogue({
     flex: "1 1 220px",
     minWidth: rem(220),
   };
+  const handleAdminButtonClick = () => {
+    setAdminError(null);
+    setAdminLogin("");
+    openAdminModal();
+  };
+
+  const handleAdminModalClose = () => {
+    if (adminBusy) {
+      return;
+    }
+    setAdminLogin("");
+    setAdminError(null);
+    closeAdminModal();
+  };
+
+  const handleAdminLogin = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    const loginValue = adminLogin.trim().toLowerCase();
+    if (!loginValue) {
+      setAdminError('Veuillez saisir "formation" ou "sales".');
+      return;
+    }
+
+    setAdminBusy(true);
+    setAdminError(null);
+    try {
+      const response = await fetch("/_api/admin/login", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ login: loginValue }),
+      });
+
+      if (!response.ok) {
+        let message = `Erreur ${response.status}`;
+        try {
+          const raw = (await response.text()).trim();
+          if (raw) {
+            try {
+              const data = JSON.parse(raw);
+              if (typeof data?.message === "string") {
+                message = data.message;
+              } else {
+                message = raw;
+              }
+            } catch {
+              message = raw;
+            }
+          }
+        } catch {
+          // ignore
+        }
+
+        throw new Error(message);
+      }
+
+      window.location.href = "/admin";
+    } catch (err) {
+      setAdminError((err as Error).message);
+    } finally {
+      setAdminBusy(false);
+    }
+  };
 
   return (
     <AppShell header={{ height: 64 }} padding="md">
@@ -703,6 +778,11 @@ function PublicCatalogue({
         <Group h="100%" px="lg" justify="space-between" gap="md" wrap="wrap">
           <Title order={3}>Formations - Catalogue public</Title>
           <Group gap="xs" wrap="wrap">
+            <Tooltip label="Ouvrir l'interface admin">
+              <ActionIcon variant="subtle" size="lg" aria-label="Admin" onClick={handleAdminButtonClick}>
+                <IconSettings size={18} />
+              </ActionIcon>
+            </Tooltip>
             <Tooltip label={themeTooltip}>
               <ActionIcon
                 variant="subtle"
@@ -748,12 +828,12 @@ function PublicCatalogue({
 
                   <Stack gap={4} style={filterItemStyle}>
                     <Text size="xs" fw={600} c="dimmed">
-                      Modalite
+                      Modalité
                     </Text>
                     <SegmentedControl
                       size="sm"
                       fullWidth
-                      aria-label="Filtrer par modalite"
+                      aria-label="Filtrer par modalité"
                       value={mode ?? "all"}
                       onChange={(value) => setMode(value === "all" ? null : value)}
                       data={modeOptions}
@@ -766,7 +846,7 @@ function PublicCatalogue({
                     ref={searchInputRef}
                     id="searchBox"
                     label="Recherche par titre"
-                    placeholder="Ex : Gestion financiere"
+                    placeholder="Ex. : Gestion financière"
                     value={search}
                     onChange={(event) => setSearch(event.currentTarget.value)}
                     onKeyDown={(event) => {
@@ -860,7 +940,7 @@ function PublicCatalogue({
                           <Table.Thead>
                             <Table.Tr>
                               <Table.Th style={{ ...stickyHeaderStyle, width: rem(160) }}>
-                                {renderSortLabel("Debut", "startDate")}
+                                {renderSortLabel("Début", "startDate")}
                               </Table.Th>
                               <Table.Th style={{ ...stickyHeaderStyle, minWidth: rem(320) }}>
                                 {renderSortLabel("Titre", "title")}
@@ -971,7 +1051,7 @@ function PublicCatalogue({
           size="lg"
           title={
             <Text fw={600} size="lg">
-              Detail de la formation
+              Détail de la formation
             </Text>
           }
         >
@@ -982,14 +1062,14 @@ function PublicCatalogue({
                 icon={<IconAlertCircle size={16} />}
                 color="red"
                 radius="md"
-                title="Impossible de charger le detail"
+                title="Impossible de charger le détail"
                 mb="md"
               >
                 {detailError}
               </Alert>
             )}
             {!detailLoading && !detailError && !detail && (
-              <Text c="dimmed">Selectionnez une formation pour afficher le detail.</Text>
+              <Text c="dimmed">Sélectionnez une formation pour afficher le détail.</Text>
             )}
             {!detailLoading && detail && (
               <Stack gap="md">
@@ -1021,12 +1101,12 @@ function PublicCatalogue({
                     />
                   </Paper>
                 ) : (
-                  <Text c="dimmed">Aucune description detaillee n est disponible.</Text>
+                  <Text c="dimmed">Aucune description détaillée n’est disponible.</Text>
                 )}
 
                 <Divider />
 
-                <MetaRow label="Debut" value={dateFormatter.format(new Date(detail.startDate))} />
+                <MetaRow label="Début" value={dateFormatter.format(new Date(detail.startDate))} />
                 <MetaRow
                   label="Places"
                   value={`${detail.seatsTaken}/${detail.seatsTotal} occupees - ${seatLabel(detail.seatsLeft)}`}
@@ -1048,6 +1128,48 @@ function PublicCatalogue({
             )}
           </Box>
         </Drawer>
+        <Modal
+          opened={adminModalOpened}
+          onClose={handleAdminModalClose}
+          title="Acces administration"
+          centered
+        >
+          <form onSubmit={handleAdminLogin}>
+            <Stack gap="md">
+              <Text size="sm" c="dimmed">
+                Identifiants disponibles : <strong>formation</strong> et <strong>sales</strong>. Aucun mot de passe n'est
+                demandé pour cet exercice.
+              </Text>
+              <TextInput
+                label="Identifiant"
+                placeholder="formation ou sales"
+                value={adminLogin}
+                onChange={(event) => setAdminLogin(event.currentTarget.value)}
+                autoFocus
+                required
+              />
+              <TextInput
+                label="Mot de passe"
+                value="Non requis pour ce test"
+                disabled
+                description="Champ grise volontairement."
+              />
+              {adminError && (
+                <Alert color="red">
+                  {adminError}
+                </Alert>
+              )}
+              <Group justify="flex-end">
+                <Button variant="light" onClick={handleAdminModalClose} disabled={adminBusy}>
+                  Annuler
+                </Button>
+                <Button type="submit" loading={adminBusy}>
+                  Acceder a l'admin
+                </Button>
+              </Group>
+            </Stack>
+          </form>
+        </Modal>
       </AppShell.Main>
     </AppShell>
   );
@@ -1085,3 +1207,7 @@ if (rootElement) {
     </React.StrictMode>
   );
 }
+
+
+
+

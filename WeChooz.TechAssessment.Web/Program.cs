@@ -1,9 +1,14 @@
 using System.Data;
 using System.Data.Common;
+using System.Globalization;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.Data.SqlClient;
 using Vite.AspNetCore;
+using WeChooz.TechAssessment.Web.Admin;
 using WeChooz.TechAssessment.Web.Public;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +19,15 @@ builder.AddServiceDefaults();
 var sqlServerConnectionString = builder.Configuration.GetConnectionString("formation") ?? throw new InvalidOperationException("Connection string 'formation' not found.");
 var redisConnectionString = builder.Configuration.GetConnectionString("cache") ?? throw new InvalidOperationException("Connection string 'cache' not found.");
 
+var defaultCulture = new CultureInfo("fr-FR");
+CultureInfo.DefaultThreadCurrentCulture = defaultCulture;
+CultureInfo.DefaultThreadCurrentUICulture = defaultCulture;
+
+var requestLocalizationOptions = new RequestLocalizationOptions()
+    .SetDefaultCulture(defaultCulture.Name)
+    .AddSupportedCultures(defaultCulture.Name)
+    .AddSupportedUICultures(defaultCulture.Name);
+
 builder.Services.AddControllersWithViews();
 builder.Services.Configure<RazorViewEngineOptions>(options =>
 {
@@ -22,7 +36,35 @@ builder.Services.Configure<RazorViewEngineOptions>(options =>
 builder.Services.AddAuthentication("Cookies")
     .AddCookie("Cookies", options =>
     {
-        options.Cookie.Name = "AspireAuthCookie";
+        options.Cookie.Name = "wchz.auth";
+        options.LoginPath = "/admin";
+        options.AccessDeniedPath = "/admin";
+        options.SlidingExpiration = true;
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnRedirectToLogin = context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/_api", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return Task.CompletedTask;
+                }
+
+                context.Response.Redirect(context.RedirectUri);
+                return Task.CompletedTask;
+            },
+            OnRedirectToAccessDenied = context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/_api", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                }
+
+                context.Response.Redirect(context.RedirectUri);
+                return Task.CompletedTask;
+            }
+        };
     });
 builder.Services.AddAuthorization(options =>
 {
@@ -54,6 +96,8 @@ builder.Services.AddViteServices(options =>
 
 var app = builder.Build();
 
+app.UseRequestLocalization(requestLocalizationOptions);
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
@@ -68,6 +112,8 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 
 app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapDefaultEndpoints();
 
 app.MapControllers();
@@ -102,5 +148,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapPublicSessionsEndpoints();
+app.MapAdminEndpoints();
 
 app.Run();

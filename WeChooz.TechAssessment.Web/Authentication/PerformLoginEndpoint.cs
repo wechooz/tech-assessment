@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
@@ -15,12 +16,23 @@ public class PerformLoginEndpoint : Ardalis.ApiEndpoints.EndpointBaseAsync.WithR
         {
             return BadRequest("Login cannot be empty.");
         }
-        if (request.Login == "formation" || request.Login == "sales")
+
+        var normalizedLogin = request.Login.Trim().ToLowerInvariant();
+        if (normalizedLogin == "formation" || normalizedLogin == "sales")
         {
-            var principal = new ClaimsPrincipal([new ClaimsIdentity([new Claim(ClaimTypes.Role, request.Login), new Claim(ClaimTypes.Name, request.Login)])]);
-            await HttpContext.SignInAsync(principal);
-            return Ok(principal.Claims);
+            var identity = new ClaimsIdentity(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                ClaimTypes.Name,
+                ClaimTypes.Role);
+
+            identity.AddClaim(new Claim(ClaimTypes.Name, normalizedLogin));
+            identity.AddClaim(new Claim(ClaimTypes.Role, normalizedLogin));
+
+            var principal = new ClaimsPrincipal(identity);
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+            return Ok(new { login = normalizedLogin });
         }
+
         return Unauthorized();
     }
 }

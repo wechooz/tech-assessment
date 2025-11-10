@@ -20,7 +20,7 @@ internal static class PublicSessionsEndpoints
                     if (!string.Equals(candidate, "elu", StringComparison.OrdinalIgnoreCase) &&
                         !string.Equals(candidate, "president", StringComparison.OrdinalIgnoreCase))
                     {
-                        return Results.BadRequest(new { message = "Invalid audience. Allowed values: 'elu', 'president'." });
+                        return Results.BadRequest(new { message = "Audience invalide. Veuillez choisir « elu » ou « president »." });
                     }
 
                     validatedAudience = string.Equals(candidate, "elu", StringComparison.OrdinalIgnoreCase) ? "elu" : "president";
@@ -33,7 +33,7 @@ internal static class PublicSessionsEndpoints
                     if (!string.Equals(candidate, "presentiel", StringComparison.OrdinalIgnoreCase) &&
                         !string.Equals(candidate, "distance", StringComparison.OrdinalIgnoreCase))
                     {
-                        return Results.BadRequest(new { message = "Invalid mode. Allowed values: 'presentiel', 'distance'." });
+                        return Results.BadRequest(new { message = "Modalité invalide. Veuillez choisir « presentiel » ou « distance »." });
                     }
 
                     validatedMode = string.Equals(candidate, "presentiel", StringComparison.OrdinalIgnoreCase) ? "presentiel" : "distance";
@@ -42,13 +42,13 @@ internal static class PublicSessionsEndpoints
                 var normalizedSortBy = string.IsNullOrWhiteSpace(sortBy) ? "startdate" : sortBy.Trim().ToLowerInvariant();
                 if (normalizedSortBy != "startdate" && normalizedSortBy != "title")
                 {
-                    return Results.BadRequest(new { message = "Invalid sortBy. Allowed values: 'startDate', 'title'." });
+                    return Results.BadRequest(new { message = "Tri invalide. Merci de sélectionner « startDate » ou « title »." });
                 }
 
                 var normalizedSortDir = string.IsNullOrWhiteSpace(sortDir) ? "asc" : sortDir.Trim().ToLowerInvariant();
                 if (normalizedSortDir != "asc" && normalizedSortDir != "desc")
                 {
-                    return Results.BadRequest(new { message = "Invalid sortDir. Allowed values: 'asc', 'desc'." });
+                    return Results.BadRequest(new { message = "Direction de tri invalide. Merci de sélectionner « asc » ou « desc »." });
                 }
 
                 var orderColumn = normalizedSortBy == "title" ? "c.Title" : "s.StartDate";
