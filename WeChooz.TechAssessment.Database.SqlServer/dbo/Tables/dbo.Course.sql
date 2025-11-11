@@ -3,6 +3,7 @@ CREATE TABLE [dbo].[Course]
     [Id] INT IDENTITY(1, 1) NOT NULL CONSTRAINT [PK_Course] PRIMARY KEY,
     [Title] NVARCHAR(200) NOT NULL,
     [ShortDescription] NVARCHAR(400) NULL,
+    [LongDescriptionMarkdown] NVARCHAR(MAX) NULL,
     [LongDescriptionHtml] NVARCHAR(MAX) NULL,
     [Audience] NVARCHAR(32) NOT NULL,
     [DeliveryMode] NVARCHAR(32) NOT NULL,

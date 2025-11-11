@@ -17,17 +17,55 @@ PRINT 'Seeding sample courses...';
 
 MERGE [dbo].[Course] AS target
 USING (VALUES
-    (N'Atelier Gouvernance Locale', N'Comprendre les principes essentiels de la gouvernance locale.', N'<p>Une journee complete pour couvrir les responsabilites cles et les leviers d''action.</p>', N'elu', N'presentiel'),
-    (N'Leadership Presidentiel', N'Outiller les presidents pour animer leurs equipes.', N'<p>Focus sur la communication strategique et la prise de decision collective.</p>', N'president', N'distance'),
-    (N'Mobilisation Citoyenne', N'Creer du lien avec les habitants et partenaires.', N'<p>Methodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.</p>', N'elu', N'distance'),
-    (N'Concertation Territoriale Moderne', N'Mettre en place une concertation efficace avec les territoires.', N'<p>Ateliers immersifs pour structurer les reunions publiques et aligner les messages locaux.</p>', N'elu', N'presentiel'),
-    (N'Pilotage Strategique du CSE', N'Structurer une feuille de route perenne pour le CSE.', N'<p>Outils concrets pour suivre les indicateurs et prioriser les chantiers collectifs.</p>', N'president', N'distance'),
-    (N'Communication de Crise Sociale', N'Adopter les bons reflexes face aux situations sensibles.', N'<p>Simulations de crise et plans de communication multi-canal.</p>', N'president', N'presentiel')
-) AS source ([Title], [ShortDescription], [LongDescriptionHtml], [Audience], [DeliveryMode])
+    (N'Atelier Gouvernance Locale', N'Comprendre les principes essentiels de la gouvernance locale.', N'## Atelier Gouvernance Locale
+
+Une journee complete pour couvrir les responsabilites cles et les leviers d''action.
+
+- Diagnostic des obligations locales
+- Ateliers pratiques en sous-groupes
+- Plan d''action immediat', N'<p>Une journee complete pour couvrir les responsabilites cles et les leviers d''action.</p>', N'elu', N'presentiel'),
+    (N'Leadership Presidentiel', N'Outiller les presidents pour animer leurs equipes.', N'## Leadership Presidentiel
+
+Focus sur la communication strategique et la prise de decision collective avec des cas pratiques et un plan d''actions.
+
+1. Comprendre les attentes des equipes
+2. Structurer des messages clairs
+3. Piloter la dynamique collective', N'<p>Focus sur la communication strategique et la prise de decision collective.</p>', N'president', N'distance'),
+    (N'Mobilisation Citoyenne', N'Creer du lien avec les habitants et partenaires.', N'## Mobilisation Citoyenne
+
+Methodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.
+
+> Chaque module s''appuie sur des retours d''experience terrains.
+
+- Gabarits d''engagement
+- Outils de suivi de participation', N'<p>Methodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.</p>', N'elu', N'distance'),
+    (N'Concertation Territoriale Moderne', N'Mettre en place une concertation efficace avec les territoires.', N'## Concertation Territoriale Moderne
+
+Ateliers immersifs pour structurer les reunions publiques et aligner les messages locaux.
+
+### Objectifs
+- Clarifier le cadre de concertation
+- Partager une grille de lecture commune
+- Formaliser les prochaines etapes', N'<p>Ateliers immersifs pour structurer les reunions publiques et aligner les messages locaux.</p>', N'elu', N'presentiel'),
+    (N'Pilotage Strategique du CSE', N'Structurer une feuille de route perenne pour le CSE.', N'## Pilotage Strategique du CSE
+
+Outils concrets pour suivre les indicateurs et prioriser les chantiers collectifs.
+
+- Analyse des risques sociaux
+- Tableaux de bord collaboratifs
+- Calendrier de dialogue social', N'<p>Outils concrets pour suivre les indicateurs et prioriser les chantiers collectifs.</p>', N'president', N'distance'),
+    (N'Communication de Crise Sociale', N'Adopter les bons reflexes face aux situations sensibles.', N'## Communication de Crise Sociale
+
+Simulations de crise et plans de communication multi-canal.
+
+- Exercices filmes
+- Argumentaires prets a l''emploi
+- Kit de reponse rapide', N'<p>Simulations de crise et plans de communication multi-canal.</p>', N'president', N'presentiel')
+) AS source ([Title], [ShortDescription], [LongDescriptionMarkdown], [LongDescriptionHtml], [Audience], [DeliveryMode])
     ON target.[Title] = source.[Title]
 WHEN NOT MATCHED THEN
-    INSERT ([Title], [ShortDescription], [LongDescriptionHtml], [Audience], [DeliveryMode])
-    VALUES (source.[Title], source.[ShortDescription], source.[LongDescriptionHtml], source.[Audience], source.[DeliveryMode]);
+    INSERT ([Title], [ShortDescription], [LongDescriptionMarkdown], [LongDescriptionHtml], [Audience], [DeliveryMode])
+    VALUES (source.[Title], source.[ShortDescription], source.[LongDescriptionMarkdown], source.[LongDescriptionHtml], source.[Audience], source.[DeliveryMode]);
 GO
 
 PRINT 'Seeding sample sessions (dates are illustrative examples)...';

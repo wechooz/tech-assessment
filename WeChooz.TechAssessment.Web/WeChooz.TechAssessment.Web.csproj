@@ -19,6 +19,8 @@
     <PackageReference Include="Ardalis.ApiEndpoints" Version="4.1.0" />
     <PackageReference Include="Aspire.StackExchange.Redis.OutputCaching" Version="9.5.2" />
     <PackageReference Include="Dapper" Version="*" />
+    <PackageReference Include="HtmlSanitizer" Version="*" />
+    <PackageReference Include="Markdig" Version="*" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="9.10.0" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" Version="9.5.2" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="*" />

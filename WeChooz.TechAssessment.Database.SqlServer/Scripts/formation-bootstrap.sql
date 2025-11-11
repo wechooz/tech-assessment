@@ -11,6 +11,7 @@ BEGIN TRY
             [Id] INT IDENTITY(1, 1) NOT NULL CONSTRAINT [PK_Course] PRIMARY KEY,
             [Title] NVARCHAR(200) NOT NULL,
             [ShortDescription] NVARCHAR(400) NULL,
+            [LongDescriptionMarkdown] NVARCHAR(MAX) NULL,
             [LongDescriptionHtml] NVARCHAR(MAX) NULL,
             [Audience] NVARCHAR(32) NOT NULL,
             [DeliveryMode] NVARCHAR(32) NOT NULL,
@@ -124,17 +125,55 @@ PRINT N'Insertion des cours de démonstration...';
 
 MERGE [dbo].[Course] AS target
 USING (VALUES
-    (N'Atelier Gouvernance Locale', N'Comprendre les principes essentiels de la gouvernance locale.', N'<p>Une journée complète pour couvrir les responsabilités clés et les leviers d''action.</p>', N'elu', N'presentiel'),
-    (N'Leadership Présidentiel', N'Outiller les présidents pour animer leurs équipes.', N'<p>Focus sur la communication stratégique et la prise de décision collective.</p>', N'president', N'distance'),
-    (N'Mobilisation Citoyenne', N'Créer du lien avec les habitants et partenaires.', N'<p>Méthodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.</p>', N'elu', N'distance'),
-    (N'Concertation Territoriale Moderne', N'Mettre en place une concertation efficace avec les territoires.', N'<p>Ateliers immersifs pour structurer les réunions publiques et aligner les messages locaux.</p>', N'elu', N'presentiel'),
-    (N'Pilotage Stratégique du CSE', N'Structurer une feuille de route pérenne pour le CSE.', N'<p>Outils concrets pour suivre les indicateurs et prioriser les chantiers collectifs.</p>', N'president', N'distance'),
-    (N'Communication de Crise Sociale', N'Adopter les bons réflexes face aux situations sensibles.', N'<p>Simulations de crise et plans de communication multicanal.</p>', N'president', N'presentiel')
-) AS source ([Title], [ShortDescription], [LongDescriptionHtml], [Audience], [DeliveryMode])
+    (N'Atelier Gouvernance Locale', N'Comprendre les principes essentiels de la gouvernance locale.', N'## Atelier Gouvernance Locale
+
+Une journée complète pour couvrir les responsabilités clés et les leviers d''action.
+
+- Diagnostic des obligations locales
+- Ateliers pratiques en sous-groupes
+- Plan d''action immédiat', N'<p>Une journée complète pour couvrir les responsabilités clés et les leviers d''action.</p>', N'elu', N'presentiel'),
+    (N'Leadership Présidentiel', N'Outiller les présidents pour animer leurs équipes.', N'## Leadership Présidentiel
+
+Focus sur la communication stratégique et la prise de décision collective avec des cas pratiques et un plan d''actions.
+
+1. Comprendre les attentes des équipes
+2. Structurer des messages clairs
+3. Piloter la dynamique collective', N'<p>Focus sur la communication stratégique et la prise de décision collective.</p>', N'president', N'distance'),
+    (N'Mobilisation Citoyenne', N'Créer du lien avec les habitants et partenaires.', N'## Mobilisation Citoyenne
+
+Méthodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.
+
+> Chaque module s''appuie sur des retours d''expérience terrain.
+
+- Gabarits d''engagement
+- Outils de suivi de participation', N'<p>Méthodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.</p>', N'elu', N'distance'),
+    (N'Concertation Territoriale Moderne', N'Mettre en place une concertation efficace avec les territoires.', N'## Concertation Territoriale Moderne
+
+Ateliers immersifs pour structurer les réunions publiques et aligner les messages locaux.
+
+### Objectifs
+- Clarifier le cadre de concertation
+- Partager une grille de lecture commune
+- Formaliser les prochaines étapes', N'<p>Ateliers immersifs pour structurer les réunions publiques et aligner les messages locaux.</p>', N'elu', N'presentiel'),
+    (N'Pilotage Stratégique du CSE', N'Structurer une feuille de route pérenne pour le CSE.', N'## Pilotage Stratégique du CSE
+
+Outils concrets pour suivre les indicateurs et prioriser les chantiers collectifs.
+
+- Analyse des risques sociaux
+- Tableaux de bord collaboratifs
+- Calendrier de dialogue social', N'<p>Outils concrets pour suivre les indicateurs et prioriser les chantiers collectifs.</p>', N'president', N'distance'),
+    (N'Communication de Crise Sociale', N'Adopter les bons réflexes face aux situations sensibles.', N'## Communication de Crise Sociale
+
+Simulations de crise et plans de communication multicanal.
+
+- Exercices filmés
+- Argumentaires prêts à l''emploi
+- Kit de réponse rapide', N'<p>Simulations de crise et plans de communication multicanal.</p>', N'president', N'presentiel')
+) AS source ([Title], [ShortDescription], [LongDescriptionMarkdown], [LongDescriptionHtml], [Audience], [DeliveryMode])
     ON target.[Title] = source.[Title]
 WHEN NOT MATCHED THEN
-    INSERT ([Title], [ShortDescription], [LongDescriptionHtml], [Audience], [DeliveryMode])
-    VALUES (source.[Title], source.[ShortDescription], source.[LongDescriptionHtml], source.[Audience], source.[DeliveryMode]);
+    INSERT ([Title], [ShortDescription], [LongDescriptionMarkdown], [LongDescriptionHtml], [Audience], [DeliveryMode])
+    VALUES (source.[Title], source.[ShortDescription], source.[LongDescriptionMarkdown], source.[LongDescriptionHtml], source.[Audience], source.[DeliveryMode]);
 GO
 
 PRINT N'Insertion des sessions de démonstration...';

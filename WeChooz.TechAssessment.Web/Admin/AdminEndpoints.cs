@@ -12,6 +12,7 @@ SELECT
     Id,
     Title,
     ShortDescription,
+    LongDescriptionMarkdown,
     LongDescriptionHtml,
     Audience,
     DeliveryMode
@@ -77,11 +78,12 @@ ORDER BY Title;
                 return Results.BadRequest(new { message = error });
             }
 
+            var (markdown, html) = CourseContentFormatter.Normalize(dto.LongDescriptionMarkdown, dto.LongDescriptionHtml);
             await EnsureConnectionOpenAsync(conn, ct);
 
             const string insertSql = """
-INSERT INTO dbo.[Course] (Title, ShortDescription, LongDescriptionHtml, Audience, DeliveryMode)
-VALUES (@Title, @ShortDescription, @LongDescriptionHtml, @Audience, @DeliveryMode);
+INSERT INTO dbo.[Course] (Title, ShortDescription, LongDescriptionMarkdown, LongDescriptionHtml, Audience, DeliveryMode)
+VALUES (@Title, @ShortDescription, @LongDescriptionMarkdown, @LongDescriptionHtml, @Audience, @DeliveryMode);
 SELECT CAST(SCOPE_IDENTITY() AS int);
 """;
 
@@ -89,7 +91,8 @@ SELECT CAST(SCOPE_IDENTITY() AS int);
             {
                 dto.Title,
                 dto.ShortDescription,
-                dto.LongDescriptionHtml,
+                LongDescriptionMarkdown = markdown,
+                LongDescriptionHtml = html,
                 dto.Audience,
                 dto.DeliveryMode
             }, cancellationToken: ct);
@@ -108,12 +111,14 @@ SELECT CAST(SCOPE_IDENTITY() AS int);
                 return Results.BadRequest(new { message = error });
             }
 
+            var (markdown, html) = CourseContentFormatter.Normalize(dto.LongDescriptionMarkdown, dto.LongDescriptionHtml);
             await EnsureConnectionOpenAsync(conn, ct);
 
             const string updateSql = """
 UPDATE dbo.[Course]
 SET Title = @Title,
     ShortDescription = @ShortDescription,
+    LongDescriptionMarkdown = @LongDescriptionMarkdown,
     LongDescriptionHtml = @LongDescriptionHtml,
     Audience = @Audience,
     DeliveryMode = @DeliveryMode
@@ -125,7 +130,8 @@ WHERE Id = @Id;
                 Id = id,
                 dto.Title,
                 dto.ShortDescription,
-                dto.LongDescriptionHtml,
+                LongDescriptionMarkdown = markdown,
+                LongDescriptionHtml = html,
                 dto.Audience,
                 dto.DeliveryMode
             }, cancellationToken: ct);

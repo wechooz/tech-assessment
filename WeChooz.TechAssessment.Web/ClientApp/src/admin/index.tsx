@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { marked } from "marked";
 import "@mantine/core/styles.css";
 import {
   MantineProvider,
@@ -32,6 +33,12 @@ import {
 import type { MantineTheme, MantineThemeOverride } from "@mantine/core";
 import { useDisclosure, useLocalStorage } from "@mantine/hooks";
 import AppHeader, { ThemeColorScheme } from "../shared/AppHeader";
+import { sanitizeHtml } from "../shared/sanitizeHtml";
+
+marked.setOptions({
+  gfm: true,
+  breaks: true,
+});
 
 type IconProps = React.ComponentPropsWithoutRef<"svg"> & { size?: number };
 
@@ -196,13 +203,15 @@ const AdminDataTable: React.FC<{ minWidth?: number; children: React.ReactNode }>
   children,
 }) => {
   const theme = useMantineTheme();
+  const resolvedScheme =
+    (theme as MantineTheme & { colorScheme?: ThemeColorScheme }).colorScheme ?? "light";
 
   return (
     <Box
       mt="sm"
       style={{
         borderRadius: theme.radius.md,
-        backgroundColor: theme.colorScheme === "dark" ? theme.colors.dark[6] : theme.white,
+        backgroundColor: resolvedScheme === "dark" ? theme.colors.dark[6] : theme.white,
         padding: `${theme.spacing.sm} ${theme.spacing.md}`,
         overflow: "hidden",
       }}
@@ -224,6 +233,7 @@ type CourseAdminListItem = {
 
 type CourseAdminDetail = CourseAdminListItem & {
   shortDescription?: string | null;
+  longDescriptionMarkdown?: string | null;
   longDescriptionHtml?: string | null;
 };
 
@@ -525,17 +535,22 @@ const CoursesTab: React.FC = () => {
   const [form, setForm] = React.useState({
     title: "",
     shortDescription: "",
+    longDescriptionMarkdown: "",
     longDescriptionHtml: "",
     audience: "",
     deliveryMode: "",
   });
   const callApi = useAdminApi();
   const { requireLogin } = useAdminAuth();
+  const theme = useMantineTheme();
+  const resolvedScheme =
+    (theme as MantineTheme & { colorScheme?: ThemeColorScheme }).colorScheme ?? "light";
 
   const resetForm = React.useCallback(() => {
     setForm({
       title: "",
       shortDescription: "",
+      longDescriptionMarkdown: "",
       longDescriptionHtml: "",
       audience: "",
       deliveryMode: "",
@@ -543,6 +558,14 @@ const CoursesTab: React.FC = () => {
     setFormError(null);
     setEditing(null);
   }, []);
+
+  const markdownPreviewHtml = React.useMemo(() => {
+    if (!form.longDescriptionMarkdown?.trim()) {
+      return "";
+    }
+    const parsed = marked.parse(form.longDescriptionMarkdown);
+    return typeof parsed === "string" ? sanitizeHtml(parsed) : "";
+  }, [form.longDescriptionMarkdown]);
 
   const loadCourses = React.useCallback(async () => {
     setLoading(true);
@@ -579,6 +602,7 @@ const CoursesTab: React.FC = () => {
       setForm({
         title: detail.title,
         shortDescription: detail.shortDescription ?? "",
+        longDescriptionMarkdown: detail.longDescriptionMarkdown ?? "",
         longDescriptionHtml: detail.longDescriptionHtml ?? "",
         audience: detail.audience,
         deliveryMode: detail.deliveryMode,
@@ -615,6 +639,7 @@ const CoursesTab: React.FC = () => {
       const payload = {
         title: form.title.trim(),
         shortDescription: form.shortDescription?.trim() || null,
+        longDescriptionMarkdown: form.longDescriptionMarkdown?.trim() || null,
         longDescriptionHtml: form.longDescriptionHtml?.trim() || null,
         audience: form.audience,
         deliveryMode: form.deliveryMode,
@@ -865,7 +890,40 @@ const CoursesTab: React.FC = () => {
             }
           />
           <Textarea
-            label="Description longue (HTML)"
+            label="Long description (Markdown)"
+            description="Préférez ce champ : il sera converti automatiquement en HTML."
+            minRows={6}
+            value={form.longDescriptionMarkdown}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, longDescriptionMarkdown: event.currentTarget.value }))
+            }
+          />
+          <Box>
+            <Text size="sm" fw={500}>
+              Aperçu HTML
+            </Text>
+            <Paper
+              withBorder
+              radius="sm"
+              p="sm"
+              mt={4}
+              style={{
+                minHeight: 80,
+                backgroundColor: resolvedScheme === "dark" ? theme.colors.dark[6] : theme.colors.gray[0],
+              }}
+            >
+              {markdownPreviewHtml ? (
+                <div dangerouslySetInnerHTML={{ __html: markdownPreviewHtml }} />
+              ) : (
+                <Text size="sm" c="dimmed">
+                  Saisissez du Markdown pour afficher un aperçu en direct.
+                </Text>
+              )}
+            </Paper>
+          </Box>
+          <Textarea
+            label="Description longue (HTML - legacy)"
+            description="Optionnel : utilisez uniquement si vous devez saisir du HTML existant."
             minRows={4}
             value={form.longDescriptionHtml}
             onChange={(event) =>
