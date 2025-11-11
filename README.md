@@ -2,6 +2,38 @@
 
 Bienvenue dans le projet de test technique WeChooz !
 
+## Prise en main rapide
+
+### Prérequis
+- SDK .NET 9 installé (SDK complet, pas seulement le runtime).
+- Docker Desktop ou Podman opérationnel pour lancer SQL Server et Redis.
+- Node.js 20 ou plus (géré éventuellement par Volta).
+- Volta (optionnel) pour verrouiller les versions Node/Yarn/NPM.
+
+### Démarrage rapide
+Exécuter les commandes suivantes à la racine du dépôt :
+
+```bash
+dotnet restore
+dotnet run --project WeChooz.TechAssessment.AppHost
+```
+
+Le projet .NET Aspire se charge alors de restaurer le front, déployer la base `formation` et démarrer les conteneurs nécessaires.
+
+### URLs utiles
+- Public : `/` — catalogue des sessions (liste, filtres, détail).
+- Admin : `/admin` — authentification sans mot de passe avec `formation` ou `sales`.
+- API : préfixe `/_api/...` pour toutes les routes HTTP.
+- Redis Insight : interface graphique du conteneur `redis_insight` (accessible via le tableau de bord Aspire ou directement sur le port exposé du conteneur).
+
+### Dépannage
+- SQL Server écoute sur `localhost:5678`. Vérifier que le port n’est pas occupé avant de lancer Aspire.
+- Redis écoute sur `localhost:6379`. Arrêter tout service local qui utiliserait déjà ce port.
+- Les logs temps réel (AppHost, Web, tâches de provisionnement) sont visibles dans le tableau de bord Aspire (`http://localhost:18888/` par défaut) ou directement dans la console `dotnet run`.
+
+### Critères d’acceptation
+Un évaluateur qui découvre le projet doit pouvoir suivre les étapes ci-dessus, ouvrir `/` et `/admin`, et constater qu’au moins une session de formation à venir est listée.
+
 ## Instructions générales
 
 Ce repo contient un test technique pour évaluer vos compétences en développement C#/.NET et React/TypeScript.
