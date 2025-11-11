@@ -1,0 +1,25 @@
+<Project Sdk="MSBuild.Sdk.SqlProj/3.2.0">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <SqlServerVersion>Sql160</SqlServerVersion>
+    <ModelCollation>1033,CI</ModelCollation>
+    <DefaultCollation>SQL_Latin1_General_CP1_CI_AI</DefaultCollation>
+    <IncludeCompositeObjects>True</IncludeCompositeObjects>
+    <BlockOnPossibleDataLoss>True</BlockOnPossibleDataLoss>
+    <DacVersion>1.0.0.0</DacVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Remove="Scripts\formation-bootstrap.sql" />
+    <Content Remove="Scripts\PostDeployment.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="WeChooz.TechAssessment.Database.SqlServer.publish.xml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="PublishProfiles\AspireLocal.publish.xml" />
+    <None Include="Scripts\formation-bootstrap.sql" />
+    <PostDeploy Include="Scripts\PostDeployment.sql" />
+  </ItemGroup>
+</Project>

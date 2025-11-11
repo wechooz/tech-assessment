@@ -8,7 +8,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WeChooz.TechAssessment.Serv
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WeChooz.TechAssessment.Web", "WeChooz.TechAssessment.Web\WeChooz.TechAssessment.Web.csproj", "{6599BCA9-F581-7F52-41FF-F88CADB6C498}"
 EndProject
-Project("{00D1A9C2-B5F0-4AF3-8072-F6C62B433612}") = "WeChooz.TechAssessment.Database.SqlServer", "WeChooz.TechAssessment.Database.SqlServer\WeChooz.TechAssessment.Database.SqlServer.sqlproj", "{D648D1E8-5234-423D-AC14-7BB062DAA09E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WeChooz.TechAssessment.Database.SqlServer", "WeChooz.TechAssessment.Database.SqlServer\WeChooz.TechAssessment.Database.SqlServer.csproj", "{D648D1E8-5234-423D-AC14-7BB062DAA09E}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{8EC462FD-D22E-90A8-E5CE-7E832BA40C5D}"
 	ProjectSection(SolutionItems) = preProject
@@ -36,6 +36,7 @@ Global
 		{6599BCA9-F581-7F52-41FF-F88CADB6C498}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6599BCA9-F581-7F52-41FF-F88CADB6C498}.Release|Any CPU.Build.0 = Release|Any CPU
 		{D648D1E8-5234-423D-AC14-7BB062DAA09E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D648D1E8-5234-423D-AC14-7BB062DAA09E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D648D1E8-5234-423D-AC14-7BB062DAA09E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D648D1E8-5234-423D-AC14-7BB062DAA09E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
