@@ -4,7 +4,10 @@ CREATE TABLE [dbo].[Participant]
     [FirstName] NVARCHAR(100) NOT NULL,
     [LastName] NVARCHAR(100) NOT NULL,
     [Email] NVARCHAR(256) NOT NULL,
-    [CompanyName] NVARCHAR(200) NULL
+    [CompanyName] NVARCHAR(200) NULL,
+    [AdminNote] NVARCHAR(1024) NULL,
+    [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_Participant_CreatedAt] DEFAULT (SYSUTCDATETIME()),
+    [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_Participant_UpdatedAt] DEFAULT (SYSUTCDATETIME())
 );
 GO
 

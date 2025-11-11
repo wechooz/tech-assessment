@@ -1,16 +1,18 @@
-# Test technique WeChooz 
+# Test technique WeChooz
 
 Bienvenue dans le projet de test technique WeChooz !
 
 ## Prise en main rapide
 
 ### Prérequis
+
 - SDK .NET 9 installé (SDK complet, pas seulement le runtime).
 - Docker Desktop ou Podman opérationnel pour lancer SQL Server et Redis.
 - Node.js 20 ou plus (géré éventuellement par Volta).
 - Volta (optionnel) pour verrouiller les versions Node/Yarn/NPM.
 
 ### Démarrage rapide
+
 Exécuter les commandes suivantes à la racine du dépôt :
 
 ```bash
@@ -21,17 +23,20 @@ dotnet run --project WeChooz.TechAssessment.AppHost
 Le projet .NET Aspire se charge alors de restaurer le front, déployer la base `formation` et démarrer les conteneurs nécessaires.
 
 ### URLs utiles
+
 - Public : `/` — catalogue des sessions (liste, filtres, détail).
 - Admin : `/admin` — authentification sans mot de passe avec `formation` ou `sales`.
 - API : préfixe `/_api/...` pour toutes les routes HTTP.
 - Redis Insight : interface graphique du conteneur `redis_insight` (accessible via le tableau de bord Aspire ou directement sur le port exposé du conteneur).
 
 ### Dépannage
+
 - SQL Server écoute sur `localhost:5678`. Vérifier que le port n’est pas occupé avant de lancer Aspire.
 - Redis écoute sur `localhost:6379`. Arrêter tout service local qui utiliserait déjà ce port.
 - Les logs temps réel (AppHost, Web, tâches de provisionnement) sont visibles dans le tableau de bord Aspire (`http://localhost:18888/` par défaut) ou directement dans la console `dotnet run`.
 
 ### Critères d’acceptation
+
 Un évaluateur qui découvre le projet doit pouvoir suivre les étapes ci-dessus, ouvrir `/` et `/admin`, et constater qu’au moins une session de formation à venir est listée.
 
 ## Instructions générales
@@ -57,12 +62,14 @@ Pour se faire, l'application dispose de deux parties :
 2. une interface utilisateur pour visualiser les sessions de formation disponibles, accessible via l'URL `/`.
 
 ### Interface d'administration
+
 L'interface d'administration require une authentification préalable. Dans le cadre de ce test, deux identifiants sont disponibles (sans mot de passe): `formation` et `sales`.
 Ils permettent de se connecter avec les rôles du même nom.
 
 Le rôle `formation` permet de gérer les cours et les sessions de formation et de gérer les participants à une session, tandis que le rôle `sales` permet uniquement de gérer les participants à une session de formation.
 
 Un cours est défini par les informations suivantes :
+
 - un nom,
 - une description courte (aussi appelé chapo),
 - une description longue textuelle en markdown,
@@ -74,18 +81,22 @@ Un cours est défini par les informations suivantes :
 Une session est un cours donné à partir d'une date et avec un mode de délivrance (présentiel ou à distance), avec une liste de participants.
 
 Un parcipant est défini par les informations suivantes :
+
 - un nom,
 - un prénom,
 - une adresse e-mail,
 - un nom d'entreprise.
 
 ### Interface publique
+
 La partie publique de l'application permet de visualiser les sessions de formation disponibles, ainsi que les filtrer selon les critères suivants :
+
 - la population cible (élu ou président de CSE),
 - le mode de délivrance (présentiel ou à distance),
 - la date de début de la session (avant, après, entre deux dates).
 
 La visualisation des sessions de formation se fait sous forme de liste, avec les informations suivantes :
+
 - le nom du cours,
 - la description courte,
 - la population cible,
@@ -100,7 +111,9 @@ Il doit également être possible de visualiser les détails d'une session de fo
 ## Comment démarrer le projet
 
 ### Informations générales
+
 Le projet a été créé en partant d'une structure de base via [.NET Aspire](https://learn.microsoft.com/en-us/dotnet/aspire/get-started/aspire-overview) et contenant les projects suivants :
+
 - `WeChooz.TechAssessment.AppHost` : le projet hôte [.NET Aspire](https://learn.microsoft.com/en-us/dotnet/aspire/get-started/aspire-overview).
 Ce projet doit être défini comme projet de démarrage,
 - `WeChooz.TechAssessment.Database.SqlServer` : le [projet base de donnée](https://learn.microsoft.com/en-us/sql/ssdt/sql-server-data-tools?view=sql-server-ver17) contenant la définition de la base de donnée associée au projet,
@@ -109,19 +122,10 @@ Ce projet contient donc le code React, bundlé avec Vite. Il existe deux points 
 
 Vous pouvez créer d'autres projets si vous le souhaitez, mais il est demandé de respecter la structure de base du projet.
 
-### Prérequis
-
-Afin de fonctionner, le projet nécessite les prérequis suivants :
-- .NET 9.0,
-- Visual Studio 2022 Community ou VS Code,
-- un runtime de container (Docker ou podman),
-- [VoltaJS](https://docs.volta.sh/guide/getting-started) pour la gestion des versions de Node.js (optionnel, mais recommandé),
-
-Le frontend utilise React 19.1 avec TypeScript 5.9 et il est demandé d'utiliser la librairie [Mantine](https://mantine.dev/) pour la partie UI.
-D'autres librairies (dans le backend ou le frontend) ont été installées, n'hésitez pas à les explorer.
-
 ### Aspire
+
 Le projet Aspire définit les ressources suivantes :
+
 - un serveur SQL Server (lancé via un container écoutant sur le port 5678 avec les identifiants `sa`/`yourStrong(!)Password)`), ainsi qu'une base de donnée `formation`
 - un serveur Redis (lancé via un container), ainsi qu'un side container exécutant Redis Insight,
 - un ressource déployant le projet `WeChooz.TechAssessment.Database.SqlServer` dans la base de donnée `formation`.

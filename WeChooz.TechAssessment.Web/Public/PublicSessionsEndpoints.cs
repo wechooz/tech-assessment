@@ -13,46 +13,21 @@ internal static class PublicSessionsEndpoints
                 var pageNumber = Math.Max(1, page ?? 1);
                 var pageSizeValue = Math.Clamp(pageSize ?? 5, 1, 100);
 
-                string? validatedAudience = null;
-                if (!string.IsNullOrWhiteSpace(audience))
+                if (!PublicSessionFilterValidator.TryNormalize(
+                        audience,
+                        mode,
+                        startFrom,
+                        startTo,
+                        sortBy,
+                        sortDir,
+                        out var filters,
+                        out var error))
                 {
-                    var candidate = audience.Trim();
-                    if (!string.Equals(candidate, "elu", StringComparison.OrdinalIgnoreCase) &&
-                        !string.Equals(candidate, "president", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return Results.BadRequest(new { message = "Audience invalide. Veuillez choisir « elu » ou « president »." });
-                    }
-
-                    validatedAudience = string.Equals(candidate, "elu", StringComparison.OrdinalIgnoreCase) ? "elu" : "president";
+                    return Results.BadRequest(new { message = error });
                 }
 
-                string? validatedMode = null;
-                if (!string.IsNullOrWhiteSpace(mode))
-                {
-                    var candidate = mode.Trim();
-                    if (!string.Equals(candidate, "presentiel", StringComparison.OrdinalIgnoreCase) &&
-                        !string.Equals(candidate, "distance", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return Results.BadRequest(new { message = "Modalité invalide. Veuillez choisir « presentiel » ou « distance »." });
-                    }
-
-                    validatedMode = string.Equals(candidate, "presentiel", StringComparison.OrdinalIgnoreCase) ? "presentiel" : "distance";
-                }
-
-                var normalizedSortBy = string.IsNullOrWhiteSpace(sortBy) ? "startdate" : sortBy.Trim().ToLowerInvariant();
-                if (normalizedSortBy != "startdate" && normalizedSortBy != "title")
-                {
-                    return Results.BadRequest(new { message = "Tri invalide. Merci de sélectionner « startDate » ou « title »." });
-                }
-
-                var normalizedSortDir = string.IsNullOrWhiteSpace(sortDir) ? "asc" : sortDir.Trim().ToLowerInvariant();
-                if (normalizedSortDir != "asc" && normalizedSortDir != "desc")
-                {
-                    return Results.BadRequest(new { message = "Direction de tri invalide. Merci de sélectionner « asc » ou « desc »." });
-                }
-
-                var orderColumn = normalizedSortBy == "title" ? "c.Title" : "s.StartDate";
-                var orderDir = normalizedSortDir == "desc" ? "DESC" : "ASC";
+                var orderColumn = filters.SortBy == "title" ? "c.Title" : "s.StartDate";
+                var orderDir = filters.SortDirection == "desc" ? "DESC" : "ASC";
                 var offset = (pageNumber - 1) * pageSizeValue;
 
                 const string baseSql = @"
@@ -79,10 +54,10 @@ OFFSET @offset ROWS FETCH NEXT @take ROWS ONLY;";
                 await conn.OpenAsync();
                 var rows = (await conn.QueryAsync<SessionPagedRow>(sql, new
                 {
-                    audience = validatedAudience,
-                    mode = validatedMode,
-                    startFrom,
-                    startTo,
+                    audience = filters.Audience,
+                    mode = filters.Mode,
+                    startFrom = filters.StartFrom,
+                    startTo = filters.StartTo,
                     offset,
                     take = pageSizeValue
                 })).ToList();

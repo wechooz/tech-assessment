@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using System.Security.Claims;
 using Dapper;
 using WeChooz.TechAssessment.Web.Admin.Dto;
 
@@ -48,6 +49,20 @@ WHERE Id = @id;
     {
         var admin = endpoints.MapGroup("/_api/admin").RequireAuthorization();
 
+        admin.MapGet("/me", (ClaimsPrincipal principal) =>
+        {
+            var login = principal.Identity?.Name ?? "inconnu";
+            var isFormation = principal.IsInRole("formation");
+            var isSales = principal.IsInRole("sales");
+
+            return Results.Ok(new AdminProfileDto(
+                login,
+                isFormation,
+                isFormation,
+                isFormation,
+                isFormation || isSales));
+        });
+
         admin.MapGet("/courses", async (IDbConnection conn, CancellationToken ct) =>
         {
             await EnsureConnectionOpenAsync(conn, ct);
@@ -60,7 +75,8 @@ ORDER BY Title;
 
             var items = await conn.QueryAsync<CourseAdminListItem>(new CommandDefinition(sql, cancellationToken: ct));
             return Results.Ok(items);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapGet("/courses/{id:int}", async (IDbConnection conn, int id, CancellationToken ct) =>
         {
@@ -68,7 +84,8 @@ ORDER BY Title;
             var command = new CommandDefinition(CourseDetailSql, new { id }, cancellationToken: ct);
             var course = await conn.QuerySingleOrDefaultAsync<CourseAdminDetail>(command);
             return course is null ? Results.NotFound() : Results.Ok(course);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapPost("/courses", async (IDbConnection conn, CourseCreateDto dto, CancellationToken ct) =>
         {
@@ -101,7 +118,8 @@ SELECT CAST(SCOPE_IDENTITY() AS int);
             var detailCommand = new CommandDefinition(CourseDetailSql, new { id = newId }, cancellationToken: ct);
             var created = await conn.QuerySingleAsync<CourseAdminDetail>(detailCommand);
             return Results.Created($"/_api/admin/courses/{newId}", created);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapPut("/courses/{id:int}", async (IDbConnection conn, int id, CourseUpdateDto dto, CancellationToken ct) =>
         {
@@ -173,7 +191,8 @@ ORDER BY LastName, FirstName;
 
             var items = await conn.QueryAsync<TrainerAdminListItem>(new CommandDefinition(sql, cancellationToken: ct));
             return Results.Ok(items);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapGet("/trainers/{id:int}", async (IDbConnection conn, int id, CancellationToken ct) =>
         {
@@ -181,7 +200,8 @@ ORDER BY LastName, FirstName;
             var command = new CommandDefinition(TrainerDetailSql, new { id }, cancellationToken: ct);
             var trainer = await conn.QuerySingleOrDefaultAsync<TrainerAdminDetail>(command);
             return trainer is null ? Results.NotFound() : Results.Ok(trainer);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapPost("/trainers", async (IDbConnection conn, TrainerCreateDto dto, CancellationToken ct) =>
         {
@@ -217,7 +237,8 @@ SELECT CAST(SCOPE_IDENTITY() AS int);
             var detailCommand = new CommandDefinition(TrainerDetailSql, new { id = newId }, cancellationToken: ct);
             var created = await conn.QuerySingleAsync<TrainerAdminDetail>(detailCommand);
             return Results.Created($"/_api/admin/trainers/{newId}", created);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapPut("/trainers/{id:int}", async (IDbConnection conn, int id, TrainerUpdateDto dto, CancellationToken ct) =>
         {
@@ -261,7 +282,8 @@ WHERE Id = @Id;
             var detailCommand = new CommandDefinition(TrainerDetailSql, new { id }, cancellationToken: ct);
             var updated = await conn.QuerySingleAsync<TrainerAdminDetail>(detailCommand);
             return Results.Ok(updated);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapDelete("/trainers/{id:int}", async (IDbConnection conn, int id, CancellationToken ct) =>
         {
@@ -277,7 +299,8 @@ WHERE Id = @Id;
             const string deleteSql = "DELETE FROM dbo.[Trainer] WHERE Id = @Id;";
             var deleted = await conn.ExecuteAsync(new CommandDefinition(deleteSql, new { Id = id }, cancellationToken: ct));
             return deleted == 0 ? Results.NotFound() : Results.NoContent();
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapGet("/sessions", async (IDbConnection conn, CancellationToken ct) =>
         {
@@ -303,7 +326,8 @@ ORDER BY s.StartDate DESC;
 
             var items = await conn.QueryAsync<SessionAdminListItem>(new CommandDefinition(sql, cancellationToken: ct));
             return Results.Ok(items);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapGet("/sessions/{id:int}", async (IDbConnection conn, int id, CancellationToken ct) =>
         {
@@ -311,7 +335,8 @@ ORDER BY s.StartDate DESC;
             var command = new CommandDefinition(SessionDetailSql, new { id }, cancellationToken: ct);
             var session = await conn.QuerySingleOrDefaultAsync<SessionAdminDetail>(command);
             return session is null ? Results.NotFound() : Results.Ok(session);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapPost("/sessions", async (IDbConnection conn, SessionCreateDto dto, CancellationToken ct) =>
         {
@@ -366,7 +391,8 @@ SELECT CAST(SCOPE_IDENTITY() AS int);
 
             transaction.Commit();
             return Results.Created($"/_api/admin/sessions/{newId}", created);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapPut("/sessions/{id:int}", async (IDbConnection conn, int id, SessionUpdateDto dto, CancellationToken ct) =>
         {
@@ -437,7 +463,8 @@ WHERE Id = @Id;
 
             transaction.Commit();
             return Results.Ok(updated);
-        });
+        })
+        .RequireAuthorization("Formation");
 
         admin.MapDelete("/sessions/{id:int}", async (IDbConnection conn, int id, CancellationToken ct) =>
         {
@@ -454,7 +481,30 @@ WHERE Id = @Id;
 
             transaction.Commit();
             return Results.NoContent();
-        });
+        })
+        .RequireAuthorization("Formation");
+
+        admin.MapGet("/participants", async (IParticipantAdminService participantService, CancellationToken ct) =>
+            {
+                var participants = await participantService.ListAsync(ct);
+                return Results.Ok(participants);
+            })
+            .RequireAuthorization("Participants");
+
+        admin.MapGet("/participants/{id:int}", async (IParticipantAdminService participantService, int id, CancellationToken ct) =>
+            {
+                var detail = await participantService.GetDetailAsync(id, ct);
+                return detail is null ? Results.NotFound() : Results.Ok(detail);
+            })
+            .RequireAuthorization("Participants");
+
+        admin.MapPut("/participants/{id:int}/note", async (IParticipantAdminService participantService, int id, ParticipantNoteUpdateDto dto, CancellationToken ct) =>
+            {
+                var normalized = NormalizeAdminNote(dto?.Note);
+                var updated = await participantService.UpdateNoteAsync(id, normalized, ct);
+                return updated ? Results.NoContent() : Results.NotFound();
+            })
+            .RequireAuthorization("Participants");
 
         return endpoints;
     }
@@ -472,5 +522,17 @@ WHERE Id = @Id;
         if (connection.State != ConnectionState.Open)
             connection.Open();
     }
+
+    private static string? NormalizeAdminNote(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        return trimmed.Length > 1024 ? trimmed[..1024] : trimmed;
+    }
+
 }
 

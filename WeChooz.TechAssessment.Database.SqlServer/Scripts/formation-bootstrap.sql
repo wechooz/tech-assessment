@@ -38,7 +38,10 @@ BEGIN TRY
             [FirstName] NVARCHAR(100) NOT NULL,
             [LastName] NVARCHAR(100) NOT NULL,
             [Email] NVARCHAR(256) NOT NULL,
-            [CompanyName] NVARCHAR(200) NULL
+            [CompanyName] NVARCHAR(200) NULL,
+            [AdminNote] NVARCHAR(1024) NULL,
+            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_Participant_CreatedAt] DEFAULT SYSUTCDATETIME(),
+            [UpdatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_Participant_UpdatedAt] DEFAULT SYSUTCDATETIME()
         );
     END;
 
@@ -87,6 +90,7 @@ BEGIN TRY
     BEGIN
         CREATE NONCLUSTERED INDEX [IX_Participant_Email] ON [dbo].[Participant] ([Email]);
     END;
+
 
     IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Session_StartDate' AND object_id = OBJECT_ID(N'[dbo].[Session]'))
     BEGIN
@@ -254,4 +258,107 @@ WHEN NOT MATCHED THEN
         source.[SeatsTaken],
         source.[DeliveryMode]
     );
+GO
+
+PRINT N'Insertion des participants de démonstration...';
+
+DECLARE @Now DATETIME2 = SYSUTCDATETIME();
+
+MERGE [dbo].[Participant] AS target
+USING (VALUES
+    (N'Camille', N'Duval', N'camille.duval@territoires.fr', N'Collectif Horizon', N'Souhaite recevoir un kit de mobilisation.', CAST('2024-12-05T09:45:00Z' AS DATETIME2), CAST('2024-12-05T09:45:00Z' AS DATETIME2)),
+    (N'Mehdi', N'Lefort', N'mehdi.lefort@cse-express.fr', N'CSE Express', NULL, CAST('2024-11-20T11:20:00Z' AS DATETIME2), CAST('2024-11-20T11:20:00Z' AS DATETIME2)),
+    (N'Salomé', N'Perrier', N'salome.perrier@capconseil.fr', N'Cap Conseil', N'Attente de validation interne.', CAST('2024-12-12T16:10:00Z' AS DATETIME2), CAST('2024-12-12T16:10:00Z' AS DATETIME2)),
+    (N'Hugo', N'Vanel', N'hugo.vanel@lumatech.fr', N'LumaTech', NULL, CAST('2024-12-18T10:00:00Z' AS DATETIME2), CAST('2024-12-18T10:00:00Z' AS DATETIME2)),
+    (N'Léa', N'Besson', N'lea.besson@urbania.fr', N'Urbania', N'A participé à la session pilote.', CAST('2024-11-15T14:30:00Z' AS DATETIME2), CAST('2024-11-15T14:30:00Z' AS DATETIME2)),
+    (N'Noam', N'Carpentier', N'noam.carpentier@dialogue.fr', N'Dialogue & Co', NULL, CAST('2024-12-03T08:10:00Z' AS DATETIME2), CAST('2024-12-03T08:10:00Z' AS DATETIME2))
+) AS source (
+    [FirstName],
+    [LastName],
+    [Email],
+    [CompanyName],
+    [AdminNote],
+    [CreatedAtValue],
+    [UpdatedAtValue]
+)
+    ON LOWER(target.[Email]) = LOWER(source.[Email])
+WHEN MATCHED THEN
+    UPDATE SET
+        target.[FirstName] = source.[FirstName],
+        target.[LastName] = source.[LastName],
+        target.[CompanyName] = source.[CompanyName],
+        target.[AdminNote] = source.[AdminNote],
+        target.[UpdatedAt] = source.[UpdatedAtValue]
+WHEN NOT MATCHED THEN
+    INSERT (
+        [FirstName],
+        [LastName],
+        [Email],
+        [CompanyName],
+        [AdminNote],
+        [CreatedAt],
+        [UpdatedAt]
+    )
+    VALUES (
+        source.[FirstName],
+        source.[LastName],
+        source.[Email],
+        source.[CompanyName],
+        source.[AdminNote],
+        source.[CreatedAtValue],
+        source.[UpdatedAtValue]
+    );
+GO
+
+PRINT N'Insertion des inscriptions de démonstration...';
+
+;WITH ParticipantRefs AS (
+    SELECT [Email], [Id]
+    FROM [dbo].[Participant]
+),
+CourseRefs AS (
+    SELECT [Title], [Id]
+    FROM [dbo].[Course]
+),
+SessionRefs AS (
+    SELECT s.[Id], c.[Title], s.[StartDate]
+    FROM [dbo].[Session] AS s
+    JOIN [dbo].[Course] AS c ON c.[Id] = s.[CourseId]
+),
+SourceEnrollments AS (
+    SELECT *
+    FROM (VALUES
+        (N'camille.duval@territoires.fr', N'Atelier Gouvernance Locale', CAST('2025-01-08T09:00:00' AS DATETIME2)),
+        (N'camille.duval@territoires.fr', N'Mobilisation Citoyenne', CAST('2025-03-12T10:00:00' AS DATETIME2)),
+        (N'mehdi.lefort@cse-express.fr', N'Leadership Présidentiel', CAST('2025-01-22T13:00:00' AS DATETIME2)),
+        (N'mehdi.lefort@cse-express.fr', N'Communication de Crise Sociale', CAST('2025-03-19T09:00:00' AS DATETIME2)),
+        (N'salome.perrier@capconseil.fr', N'Concertation Territoriale Moderne', CAST('2025-01-29T09:30:00' AS DATETIME2)),
+        (N'salome.perrier@capconseil.fr', N'Pilotage Stratégique du CSE', CAST('2025-02-18T14:00:00' AS DATETIME2)),
+        (N'hugo.vanel@lumatech.fr', N'Mobilisation Citoyenne', CAST('2025-02-05T10:00:00' AS DATETIME2)),
+        (N'lea.besson@urbania.fr', N'Atelier Gouvernance Locale', CAST('2025-02-12T09:00:00' AS DATETIME2)),
+        (N'noam.carpentier@dialogue.fr', N'Leadership Présidentiel', CAST('2025-03-05T13:00:00' AS DATETIME2))
+    ) AS v ([ParticipantEmail], [CourseTitle], [StartDate])
+)
+INSERT INTO [dbo].[Enrollment] ([SessionId], [ParticipantId])
+SELECT
+    s.[Id],
+    p.[Id]
+FROM SourceEnrollments AS src
+JOIN ParticipantRefs AS p ON LOWER(p.[Email]) = LOWER(src.[ParticipantEmail])
+JOIN CourseRefs AS c ON c.[Title] = src.[CourseTitle]
+JOIN SessionRefs AS s ON s.[Title] = c.[Title] AND s.[StartDate] = src.[StartDate]
+LEFT JOIN [dbo].[Enrollment] AS existing ON existing.[SessionId] = s.[Id] AND existing.[ParticipantId] = p.[Id]
+WHERE existing.[SessionId] IS NULL;
+GO
+
+PRINT N'Mise à jour des places réservées en fonction des inscriptions...';
+
+UPDATE s
+SET [SeatsTaken] = ISNULL(cnt.[CountValue], 0)
+FROM [dbo].[Session] AS s
+OUTER APPLY (
+    SELECT COUNT(*) AS [CountValue]
+    FROM [dbo].[Enrollment] AS e
+    WHERE e.[SessionId] = s.[Id]
+) AS cnt;
 GO

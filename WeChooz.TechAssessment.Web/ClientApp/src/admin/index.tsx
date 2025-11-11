@@ -29,6 +29,7 @@ import {
   ThemeIcon,
   Box,
   useMantineTheme,
+  useComputedColorScheme,
 } from "@mantine/core";
 import type { MantineTheme, MantineThemeOverride } from "@mantine/core";
 import { useDisclosure, useLocalStorage } from "@mantine/hooks";
@@ -109,6 +110,25 @@ const IconUsers = (props: IconProps) => (
   </SvgIcon>
 );
 
+const IconRefresh = (props: IconProps) => (
+  <SvgIcon {...props}>
+    <path d="M4 7a8 8 0 0 1 12-3" />
+    <path d="M16 4v4h-4" />
+    <path d="M20 17a8 8 0 0 1-12 3" />
+    <path d="M8 20v-4h4" />
+  </SvgIcon>
+);
+
+const IconClipboard = (props: IconProps) => (
+  <SvgIcon {...props}>
+    <path d="M16 4h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+    <path d="M9 2h6a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z" />
+    <path d="M9 14h6" />
+    <path d="M9 10h6" />
+    <path d="M9 18h2" />
+  </SvgIcon>
+);
+
 const adminTheme: MantineThemeOverride = {
   fontFamily: "Inter, 'Segoe UI', sans-serif",
   headings: { fontFamily: "Inter, 'Segoe UI', sans-serif" },
@@ -164,7 +184,8 @@ const adminTheme: MantineThemeOverride = {
   },
 };
 
-type AdminSection = "courses" | "sessions" | "trainers";
+type AdminSection = "courses" | "sessions" | "trainers" | "participants";
+type AdminPermission = "catalog" | "sessions" | "trainers" | "participants";
 
 type AdminSectionDefinition = {
   value: AdminSection;
@@ -172,6 +193,7 @@ type AdminSectionDefinition = {
   description: string;
   color: string;
   icon: React.ComponentType<IconProps>;
+  permission: AdminPermission;
 };
 
 const adminSections: AdminSectionDefinition[] = [
@@ -181,6 +203,7 @@ const adminSections: AdminSectionDefinition[] = [
     description: "Catalogue et audiences",
     color: "indigo",
     icon: IconBooks,
+    permission: "catalog",
   },
   {
     value: "sessions",
@@ -188,6 +211,7 @@ const adminSections: AdminSectionDefinition[] = [
     description: "Planification",
     color: "teal",
     icon: IconCalendar,
+    permission: "sessions",
   },
   {
     value: "trainers",
@@ -195,6 +219,15 @@ const adminSections: AdminSectionDefinition[] = [
     description: "Intervenants",
     color: "violet",
     icon: IconUsers,
+    permission: "trainers",
+  },
+  {
+    value: "participants",
+    label: "Participants",
+    description: "Inscriptions confirmées",
+    color: "cyan",
+    icon: IconClipboard,
+    permission: "participants",
   },
 ];
 
@@ -203,15 +236,14 @@ const AdminDataTable: React.FC<{ minWidth?: number; children: React.ReactNode }>
   children,
 }) => {
   const theme = useMantineTheme();
-  const resolvedScheme =
-    (theme as MantineTheme & { colorScheme?: ThemeColorScheme }).colorScheme ?? "light";
+  const colorScheme = useComputedColorScheme("light", { getInitialValueInEffect: true });
 
   return (
     <Box
       mt="sm"
       style={{
         borderRadius: theme.radius.md,
-        backgroundColor: resolvedScheme === "dark" ? theme.colors.dark[6] : theme.white,
+        backgroundColor: colorScheme === "dark" ? theme.colors.dark[6] : theme.white,
         padding: `${theme.spacing.sm} ${theme.spacing.md}`,
         overflow: "hidden",
       }}
@@ -223,6 +255,19 @@ const AdminDataTable: React.FC<{ minWidth?: number; children: React.ReactNode }>
 
 type ApiMessage = { message?: string };
 type Feedback = { type: "success" | "error"; text: string } | null;
+
+type AdminProfileResponse = {
+  login: string;
+  canManageCatalog: boolean;
+  canManageSessions: boolean;
+  canManageTrainers: boolean;
+  canManageParticipants: boolean;
+};
+
+type AdminProfile = {
+  login: string;
+  permissions: Record<AdminPermission, boolean>;
+};
 
 type CourseAdminListItem = {
   id: number;
@@ -268,6 +313,31 @@ type SessionAdminDetail = {
   deliveryMode: string;
   seatsTotal: number;
   seatsTaken: number;
+};
+
+type ParticipantAdminListItem = {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  companyName?: string | null;
+  adminNote?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  enrollmentCount: number;
+  lastSessionStartDate?: string | null;
+  lastSessionTitle?: string | null;
+};
+
+type ParticipantEnrollmentHistoryItem = {
+  sessionId: number;
+  courseTitle: string;
+  startDate: string;
+  deliveryMode: string;
+};
+
+type ParticipantAdminDetail = ParticipantAdminListItem & {
+  enrollments: ParticipantEnrollmentHistoryItem[];
 };
 
 class ApiError extends Error {
@@ -394,6 +464,26 @@ async function api<T>(input: RequestInfo, init: RequestInit = {}): Promise<T> {
 
 const AdminApp = () => {
   const [requireLogin, setRequireLogin] = React.useState(false);
+  const notifyAuthFailure = React.useCallback(() => setRequireLogin(true), []);
+
+  const contextValue = React.useMemo<AdminAuthContextValue>(
+    () => ({
+      requireLogin,
+      notifyAuthFailure,
+    }),
+    [notifyAuthFailure, requireLogin]
+  );
+
+  return (
+    <AdminAuthContext.Provider value={contextValue}>
+      <AdminAppShell />
+    </AdminAuthContext.Provider>
+  );
+};
+
+const AdminAppShell = () => {
+  const { requireLogin, notifyAuthFailure } = useAdminAuth();
+  const callApi = useAdminApi();
   const [colorScheme, setColorScheme] = useLocalStorage<ThemeColorScheme>({
     key: "wchz-color-scheme",
     defaultValue: "light",
@@ -404,16 +494,63 @@ const AdminApp = () => {
     [setColorScheme]
   );
   const [activeSection, setActiveSection] = React.useState<AdminSection>("courses");
+  const [profile, setProfile] = React.useState<AdminProfile | null>(null);
+  const [profileLoading, setProfileLoading] = React.useState(true);
+  const [profileError, setProfileError] = React.useState<string | null>(null);
 
-  const notifyAuthFailure = React.useCallback(() => setRequireLogin(true), []);
+  React.useEffect(() => {
+    if (requireLogin) return;
+    let cancelled = false;
 
-  const contextValue = React.useMemo<AdminAuthContextValue>(
-    () => ({
-      requireLogin,
-      notifyAuthFailure,
-    }),
-    [notifyAuthFailure, requireLogin]
-  );
+    const loadProfile = async () => {
+      setProfileLoading(true);
+      setProfileError(null);
+      try {
+        const response = await callApi<AdminProfileResponse>("/_api/admin/me");
+        if (cancelled) return;
+        const permissions: AdminProfile["permissions"] = {
+          catalog: response.canManageCatalog,
+          sessions: response.canManageSessions,
+          trainers: response.canManageTrainers,
+          participants: response.canManageParticipants,
+        };
+        setProfile({ login: response.login, permissions });
+      } catch (error) {
+        if (cancelled) return;
+        if (error instanceof ApiError && error.status === 401) {
+          notifyAuthFailure();
+          return;
+        }
+        setProfileError((error as Error).message);
+      } finally {
+        if (!cancelled) {
+          setProfileLoading(false);
+        }
+      }
+    };
+
+    void loadProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [callApi, notifyAuthFailure, requireLogin]);
+
+  const allowedSections = React.useMemo(() => {
+    if (!profile) return [] as AdminSectionDefinition[];
+    return adminSections.filter((section) => profile.permissions[section.permission]);
+  }, [profile]);
+
+  React.useEffect(() => {
+    if (!profile) return;
+    const current = adminSections.find((section) => section.value === activeSection);
+    if (current && profile.permissions[current.permission]) {
+      return;
+    }
+    const fallback = adminSections.find((section) => profile.permissions[section.permission]);
+    if (fallback) {
+      setActiveSection(fallback.value);
+    }
+  }, [activeSection, profile]);
 
   const currentSection = React.useMemo(
     () => adminSections.find((section) => section.value === activeSection),
@@ -428,44 +565,54 @@ const AdminApp = () => {
         return <SessionsTab />;
       case "trainers":
         return <TrainersTab />;
+      case "participants":
+        return <ParticipantsTab />;
       default:
         return null;
     }
   }, [activeSection]);
 
   return (
-    <AdminAuthContext.Provider value={contextValue}>
-      <MantineProvider theme={adminTheme} defaultColorScheme={colorScheme} forceColorScheme={colorScheme}>
-        <AppShell padding="lg" header={{ height: 64 }} navbar={{ width: 280, breakpoint: "sm" }}>
-          <AppShell.Header>
-            <AppHeader
-                title="Pilotage des formations"
-                subtitle={
-                  currentSection
-                    ? `Console d'administration - Section active : ${currentSection.label}`
-                    : "Console d'administration - Supervision du catalogue, des sessions et des intervenants."
-                }
-                colorScheme={colorScheme}
-                onToggleColorScheme={toggleColorScheme}
-              action={{
-                label: "Retour au site public",
-                icon: "back",
-                onClick: () => (window.location.href = "/"),
-                variant: "light",
-                hideLabel: true,
-                ariaLabel: "Revenir au catalogue public",
-                tooltip: "Revenir au catalogue public",
-              }}
-            />
-          </AppShell.Header>
+    <MantineProvider theme={adminTheme} defaultColorScheme={colorScheme} forceColorScheme={colorScheme}>
+      <AppShell padding="lg" header={{ height: 64 }} navbar={{ width: 280, breakpoint: "sm" }}>
+        <AppShell.Header>
+          <AppHeader
+            title="Pilotage des formations"
+            subtitle={
+              currentSection
+                ? `Console d'administration - Section active : ${currentSection.label}`
+                : "Console d'administration - Supervision du catalogue, des sessions et des intervenants."
+            }
+            colorScheme={colorScheme}
+            onToggleColorScheme={toggleColorScheme}
+            action={{
+              label: "Retour au site public",
+              icon: "back",
+              onClick: () => (window.location.href = "/"),
+              variant: "light",
+              hideLabel: true,
+              ariaLabel: "Revenir au catalogue public",
+              tooltip: "Revenir au catalogue public",
+            }}
+          />
+        </AppShell.Header>
 
-          <AppShell.Navbar p="md">
-            <Stack gap="md">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                Navigation
-              </Text>
-              <Stack gap="xs">
-                {adminSections.map((section) => {
+        <AppShell.Navbar p="md">
+          <Stack gap="md">
+            <Text size="xs" c="dimmed" fw={600} tt="uppercase">
+              Navigation
+            </Text>
+            <Stack gap="xs">
+              {profileLoading ? (
+                <Text size="xs" c="dimmed">
+                  Chargement des sections disponibles...
+                </Text>
+              ) : allowedSections.length === 0 ? (
+                <Text size="xs" c="dimmed">
+                  Aucune section disponible pour votre profil.
+                </Text>
+              ) : (
+                allowedSections.map((section) => {
                   const Icon = section.icon;
                   const active = section.value === activeSection;
                   return (
@@ -487,38 +634,61 @@ const AdminApp = () => {
                       onClick={() => setActiveSection(section.value)}
                     />
                   );
-                })}
-              </Stack>
-            </Stack>
-          </AppShell.Navbar>
-
-          <AppShell.Main>
-            <Container size="xl" py="lg">
-              {requireLogin ? (
-                <Paper radius="lg" p="xl">
-                  <Stack gap="md">
-                    <Stack gap={4}>
-                      <Title order={4}>Authentification requise</Title>
-                      <Text size="sm" c="dimmed">
-                        Depuis le front-office, ouvrez le panneau Paramètres et connectez-vous avec l'identifiant{" "}
-                        <strong>formation</strong> ou <strong>sales</strong>.
-                      </Text>
-                    </Stack>
-                    <Group>
-                      <Button variant="light" onClick={() => (window.location.href = "/")}>
-                        Retourner vers le site
-                      </Button>
-                    </Group>
-                  </Stack>
-                </Paper>
-              ) : (
-                renderSection()
+                })
               )}
-            </Container>
-          </AppShell.Main>
-        </AppShell>
-      </MantineProvider>
-    </AdminAuthContext.Provider>
+            </Stack>
+          </Stack>
+        </AppShell.Navbar>
+
+        <AppShell.Main>
+          <Container size="xl" py="lg">
+            {requireLogin ? (
+              <Paper radius="lg" p="xl">
+                <Stack gap="md">
+                  <Stack gap={4}>
+                    <Title order={4}>Authentification requise</Title>
+                    <Text size="sm" c="dimmed">
+                      Depuis le front-office, ouvrez le panneau Paramètres et connectez-vous avec l'identifiant{" "}
+                      <strong>formation</strong> ou <strong>sales</strong>.
+                    </Text>
+                  </Stack>
+                  <Group>
+                    <Button variant="light" onClick={() => (window.location.href = "/")}>
+                      Retourner vers le site
+                    </Button>
+                  </Group>
+                </Stack>
+              </Paper>
+            ) : profileLoading ? (
+              <Paper radius="lg" p="xl" pos="relative">
+                <LoadingOverlay visible />
+                <Stack gap="sm">
+                  <Title order={4}>Chargement du profil</Title>
+                  <Text size="sm" c="dimmed">
+                    Merci de patienter pendant la récupération de vos autorisations.
+                  </Text>
+                </Stack>
+              </Paper>
+            ) : profileError ? (
+              <Alert color="red">
+                {profileError}
+              </Alert>
+            ) : allowedSections.length === 0 ? (
+              <Paper radius="lg" p="xl">
+                <Stack gap="sm">
+                  <Title order={4}>Aucune section disponible</Title>
+                  <Text size="sm" c="dimmed">
+                    Votre profil ne dispose d'aucune autorisation sur cette console. Merci de contacter un administrateur.
+                  </Text>
+                </Stack>
+              </Paper>
+            ) : (
+              renderSection()
+            )}
+          </Container>
+        </AppShell.Main>
+      </AppShell>
+    </MantineProvider>
   );
 };
 const CoursesTab: React.FC = () => {
@@ -543,8 +713,7 @@ const CoursesTab: React.FC = () => {
   const callApi = useAdminApi();
   const { requireLogin } = useAdminAuth();
   const theme = useMantineTheme();
-  const resolvedScheme =
-    (theme as MantineTheme & { colorScheme?: ThemeColorScheme }).colorScheme ?? "light";
+  const colorScheme = useComputedColorScheme("light", { getInitialValueInEffect: true });
 
   const resetForm = React.useCallback(() => {
     setForm({
@@ -909,7 +1078,7 @@ const CoursesTab: React.FC = () => {
               mt={4}
               style={{
                 minHeight: 80,
-                backgroundColor: resolvedScheme === "dark" ? theme.colors.dark[6] : theme.colors.gray[0],
+                backgroundColor: colorScheme === "dark" ? theme.colors.dark[6] : theme.colors.gray[0],
               }}
             >
               {markdownPreviewHtml ? (
@@ -1788,6 +1957,347 @@ const SessionsTab: React.FC = () => {
     </>
   );
 };
+
+const ParticipantsTab: React.FC = () => {
+  const [participants, setParticipants] = React.useState<ParticipantAdminListItem[]>([]);
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [selectedId, setSelectedId] = React.useState<number | null>(null);
+  const [detail, setDetail] = React.useState<ParticipantAdminDetail | null>(null);
+  const [detailLoading, setDetailLoading] = React.useState(false);
+  const [modalError, setModalError] = React.useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = React.useState("");
+  const [noteSaving, setNoteSaving] = React.useState(false);
+  const [detailOpened, { open: openDetailModal, close: closeDetailModal }] = useDisclosure(false);
+  const callApi = useAdminApi();
+  const { requireLogin } = useAdminAuth();
+
+  const formatDateTime = React.useCallback((value?: string | null) => {
+    if (!value) {
+      return "—";
+    }
+    return new Date(value).toLocaleString("fr-FR", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  }, []);
+
+  const loadParticipants = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await callApi<ParticipantAdminListItem[]>("/_api/admin/participants");
+      setParticipants(data);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, [callApi]);
+
+  const fetchDetail = React.useCallback(
+    async (id: number) => {
+      const data = await callApi<ParticipantAdminDetail>(`/_api/admin/participants/${id}`);
+      return data;
+    },
+    [callApi]
+  );
+
+  React.useEffect(() => {
+    if (requireLogin) {
+      setLoading(false);
+      return;
+    }
+    void loadParticipants();
+  }, [loadParticipants, requireLogin]);
+
+  const openParticipantDetail = React.useCallback(
+    async (id: number) => {
+      setSelectedId(id);
+      setDetail(null);
+      setModalError(null);
+      setDetailLoading(true);
+      openDetailModal();
+      try {
+        const participant = await fetchDetail(id);
+      setDetail(participant);
+      setNoteDraft(participant.adminNote ?? "");
+      } catch (err) {
+        setModalError((err as Error).message);
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [fetchDetail, openDetailModal]
+  );
+
+  const closeParticipantDetail = () => {
+    closeDetailModal();
+    setSelectedId(null);
+    setDetail(null);
+    setModalError(null);
+    setNoteDraft("");
+  };
+
+  const handleSaveNote = async () => {
+    if (!selectedId) return;
+    const payload = { note: noteDraft.trim() ? noteDraft.trim() : null };
+    setNoteSaving(true);
+    setModalError(null);
+    try {
+      await callApi(`/_api/admin/participants/${selectedId}/note`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+      const updatedAt = new Date().toISOString();
+      setDetail((prev) => (prev ? { ...prev, adminNote: payload.note, updatedAt } : prev));
+      setParticipants((items) =>
+        items.map((item) =>
+          item.id === selectedId ? { ...item, adminNote: payload.note ?? null, updatedAt } : item
+        )
+      );
+    } catch (err) {
+      setModalError((err as Error).message);
+    } finally {
+      setNoteSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <Stack gap="lg">
+        <Paper radius="md" shadow="sm" p="lg" withBorder>
+          <Stack gap="xs">
+            <Title order={4}>Suivi des participants</Title>
+            <Text size="sm" c="dimmed">
+              Consultez et annotez les personnes inscrites. Utilisez le lien mailto pour leur écrire directement.
+            </Text>
+          </Stack>
+        </Paper>
+
+        <Paper withBorder radius="md" shadow="sm" p="lg" pos="relative">
+          <LoadingOverlay visible={loading} />
+          <Group justify="space-between" mb="md">
+            <div>
+              <Text fw={600}>Inscriptions confirmées</Text>
+              <Text size="xs" c="dimmed">
+                {participants.length} participant{participants.length > 1 ? "s" : ""}
+              </Text>
+            </div>
+            <Button
+              variant="light"
+              leftSection={<IconRefresh size={16} />}
+              onClick={() => void loadParticipants()}
+              disabled={loading}
+            >
+              Rafraîchir
+            </Button>
+          </Group>
+          {error && (
+            <Alert color="red" mb="md">
+              {error}
+            </Alert>
+          )}
+          <AdminDataTable minWidth={720}>
+            <Table
+              miw={720}
+              striped="odd"
+              highlightOnHover
+              withColumnBorders
+              withRowBorders
+              horizontalSpacing="md"
+              verticalSpacing="sm"
+              stickyHeader
+            >
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Participant</Table.Th>
+                  <Table.Th>Entreprise</Table.Th>
+                  <Table.Th>Inscriptions</Table.Th>
+                  <Table.Th style={{ width: 120 }}>Actions</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {participants.length === 0 && (
+                  <Table.Tr>
+                    <Table.Td colSpan={5}>
+                      <Text c="dimmed">Aucun participant enregistré pour le moment.</Text>
+                    </Table.Td>
+                  </Table.Tr>
+                )}
+                {participants.map((participant) => (
+                  <Table.Tr key={participant.id}>
+                    <Table.Td>
+                      <Text fw={600}>
+                        {participant.firstName} {participant.lastName}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {participant.email}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{participant.companyName?.trim() || "—"}</Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{participant.enrollmentCount}</Text>
+                      {participant.lastSessionTitle && (
+                        <Text size="xs" c="dimmed">
+                          {participant.lastSessionTitle}
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <Group gap="xs" justify="flex-start">
+                        <Button
+                          size="xs"
+                          variant="light"
+                          onClick={() => void openParticipantDetail(participant.id)}
+                        >
+                          Détails
+                        </Button>
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          component="a"
+                          href={`mailto:${participant.email}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Email
+                        </Button>
+                      </Group>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </AdminDataTable>
+        </Paper>
+      </Stack>
+
+      <Modal opened={detailOpened} onClose={closeParticipantDetail} title="Fiche participant" size="lg" centered>
+        <Box pos="relative">
+          <LoadingOverlay visible={detailLoading} />
+          <Stack gap="md">
+            {modalError && <Alert color="red">{modalError}</Alert>}
+            {detail && (
+              <>
+                <Group justify="space-between" align="flex-start">
+                  <div>
+                    <Title order={4}>
+                      {detail.firstName} {detail.lastName}
+                    </Title>
+                    <Text size="sm" c="dimmed">
+                      {detail.companyName?.trim() || "Entreprise non précisée"}
+                    </Text>
+                  </div>
+                  <Group gap="xs">
+                    <Button
+                      variant="light"
+                      component="a"
+                      href={`mailto:${detail.email}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Contacter
+                    </Button>
+                    <Button variant="subtle" onClick={closeParticipantDetail}>
+                      Fermer
+                    </Button>
+                  </Group>
+                </Group>
+
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  <Paper p="sm" withBorder>
+                    <Text size="xs" c="dimmed">
+                      Inscriptions
+                    </Text>
+                    <Text fw={600}>{detail.enrollmentCount}</Text>
+                    <Text size="xs" c="dimmed">
+                      Dernière : {detail.lastSessionTitle ?? "—"}
+                    </Text>
+                  </Paper>
+                  <Paper p="sm" withBorder>
+                    <Text size="xs" c="dimmed">
+                      Créé le
+                    </Text>
+                    <Text fw={600}>{formatDateTime(detail.createdAt)}</Text>
+                    <Text size="xs" c="dimmed">
+                      Dernière mise à jour : {formatDateTime(detail.updatedAt)}
+                    </Text>
+                  </Paper>
+                </SimpleGrid>
+
+                <Stack gap="xs">
+                  <Text fw={500}>Remarque interne</Text>
+                  <Textarea
+                    minRows={3}
+                    value={noteDraft}
+                    onChange={(event) => setNoteDraft(event.currentTarget.value)}
+                    placeholder="Ajoutez un commentaire interne visible par l'équipe."
+                  />
+                  <Group justify="flex-end">
+                    <Button variant="light" onClick={() => setNoteDraft(detail.adminNote ?? "")}>
+                      Réinitialiser
+                    </Button>
+                    <Button onClick={() => void handleSaveNote()} loading={noteSaving}>
+                      Enregistrer
+                    </Button>
+                  </Group>
+                </Stack>
+
+                <Stack gap="sm">
+                  <Text fw={500}>Historique des sessions</Text>
+                  <AdminDataTable minWidth={500}>
+                    <Table
+                      miw={500}
+                      striped="odd"
+                      highlightOnHover
+                      horizontalSpacing="md"
+                      verticalSpacing="sm"
+                    >
+                      <Table.Thead>
+                        <Table.Tr>
+                          <Table.Th>Session</Table.Th>
+                          <Table.Th>Date</Table.Th>
+                          <Table.Th>Mode</Table.Th>
+                        </Table.Tr>
+                      </Table.Thead>
+                      <Table.Tbody>
+                        {detail.enrollments.length === 0 && (
+                          <Table.Tr>
+                            <Table.Td colSpan={3}>
+                              <Text c="dimmed">Aucune session suivie pour le moment.</Text>
+                            </Table.Td>
+                          </Table.Tr>
+                        )}
+                        {detail.enrollments.map((enrollment) => {
+                          const mode = getModeMeta(enrollment.deliveryMode);
+                          return (
+                            <Table.Tr key={`${enrollment.sessionId}-${enrollment.startDate}`}>
+                              <Table.Td>{enrollment.courseTitle}</Table.Td>
+                              <Table.Td>{formatDateTime(enrollment.startDate)}</Table.Td>
+                              <Table.Td>
+                                <Badge variant="light" color={mode.color}>
+                                  {mode.label}
+                                </Badge>
+                              </Table.Td>
+                            </Table.Tr>
+                          );
+                        })}
+                      </Table.Tbody>
+                    </Table>
+                  </AdminDataTable>
+                </Stack>
+              </>
+            )}
+          </Stack>
+        </Box>
+      </Modal>
+    </>
+  );
+};
+
 const rootElement = document.getElementById("react-app");
 if (rootElement) {
   const root = ReactDOM.createRoot(rootElement);

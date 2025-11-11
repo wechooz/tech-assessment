@@ -38,8 +38,8 @@ builder.Services.AddAuthentication("Cookies")
     .AddCookie("Cookies", options =>
     {
         options.Cookie.Name = "wchz.auth";
-        options.LoginPath = "/admin";
-        options.AccessDeniedPath = "/admin";
+        options.LoginPath = "/admin/login";
+        options.AccessDeniedPath = "/admin/login";
         options.SlidingExpiration = true;
         options.Events = new CookieAuthenticationEvents
         {
@@ -75,6 +75,7 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("Formation", policy => policy.Combine(defaultPolicy).RequireRole("formation"));
     options.AddPolicy("Sales", policy => policy.Combine(defaultPolicy).RequireRole("sales"));
+    options.AddPolicy("Participants", policy => policy.Combine(defaultPolicy).RequireRole("formation", "sales"));
 });
 
 builder.Services.AddScoped<DbConnection>(sp =>
@@ -85,6 +86,7 @@ builder.Services.AddScoped<DbConnection>(sp =>
     return new SqlConnection(cs);
 });
 builder.Services.AddScoped<IDbConnection>(sp => sp.GetRequiredService<DbConnection>());
+builder.Services.AddScoped<IParticipantAdminService, ParticipantAdminService>();
 
 builder.Services.AddViteServices(options =>
 {
@@ -153,3 +155,5 @@ app.MapPublicSessionsEndpoints();
 app.MapAdminEndpoints();
 
 app.Run();
+
+public partial class Program;

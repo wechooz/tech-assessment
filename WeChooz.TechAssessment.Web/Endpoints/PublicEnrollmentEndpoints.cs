@@ -1,6 +1,10 @@
 using System.Data.Common;
+using System.Net;
 using System.Net.Mail;
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
 using Dapper;
+using Microsoft.Net.Http.Headers;
 
 namespace WeChooz.TechAssessment.Web.Endpoints;
 
@@ -8,34 +12,34 @@ public static class PublicEnrollmentEndpoints
 {
     public static IEndpointRouteBuilder MapPublicEnrollmentEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/_api/public/sessions/{id:int}/enroll", async (DbConnection conn, int id, EnrollmentRequest request, CancellationToken ct) =>
+        app.MapPost("/_api/public/sessions/{id:int}/enroll", async (HttpContext httpContext, DbConnection conn, int id, EnrollmentRequest request, CancellationToken ct) =>
             {
                 if (request is null)
                 {
                     return Results.BadRequest(new { message = "Requete invalide." });
                 }
 
-                var firstName = request.FirstName?.Trim();
-                if (string.IsNullOrWhiteSpace(firstName))
+                var firstNameRaw = request.FirstName?.Trim();
+                if (string.IsNullOrWhiteSpace(firstNameRaw))
                 {
                     return Results.BadRequest(new { message = "Veuillez renseigner un prenom." });
                 }
+                var firstName = NormalizePersonField(firstNameRaw, 100);
 
-                var lastName = request.LastName?.Trim();
-                if (string.IsNullOrWhiteSpace(lastName))
+                var lastNameRaw = request.LastName?.Trim();
+                if (string.IsNullOrWhiteSpace(lastNameRaw))
                 {
                     return Results.BadRequest(new { message = "Veuillez renseigner un nom." });
                 }
+                var lastName = NormalizePersonField(lastNameRaw, 100);
 
                 var email = request.Email?.Trim();
-                if (string.IsNullOrWhiteSpace(email) || !IsValidEmail(email))
+                if (string.IsNullOrWhiteSpace(email) || email.Length > 256 || !IsValidEmail(email))
                 {
                     return Results.BadRequest(new { message = "Veuillez fournir une adresse email valide." });
                 }
 
-                var companyName = string.IsNullOrWhiteSpace(request.CompanyName?.Trim())
-                    ? null
-                    : request.CompanyName!.Trim();
+                var companyName = NormalizeCompanyName(request.CompanyName);
 
                 await conn.OpenAsync(ct);
                 await using var tx = await conn.BeginTransactionAsync(ct);
@@ -71,7 +75,14 @@ public static class PublicEnrollmentEndpoints
                 if (alreadyEnrolled)
                 {
                     await tx.CommitAsync(ct);
-                    var response = new EnrollmentResponse(id, participantId, true, Math.Max(0, seatsLeftBefore));
+                    var seatsLeft = Math.Max(0, seatsLeftBefore);
+                    var redirectUrl = BuildRedirectUrl(id, true, seatsLeft);
+                    if (PrefersHtmlRedirect(httpContext))
+                    {
+                        return Results.Redirect(redirectUrl);
+                    }
+
+                    var response = new EnrollmentResponse(id, participantId, true, seatsLeft, redirectUrl);
                     return Results.Ok(response);
                 }
 
@@ -100,7 +111,14 @@ public static class PublicEnrollmentEndpoints
 
                 await tx.CommitAsync(ct);
 
-                var responseSuccess = new EnrollmentResponse(id, participantId, false, Math.Max(0, seatsLeftBefore - 1));
+                var remaining = Math.Max(0, seatsLeftBefore - 1);
+                var successRedirectUrl = BuildRedirectUrl(id, false, remaining);
+                if (PrefersHtmlRedirect(httpContext))
+                {
+                    return Results.Redirect(successRedirectUrl);
+                }
+
+                var responseSuccess = new EnrollmentResponse(id, participantId, false, remaining, successRedirectUrl);
                 return Results.Ok(responseSuccess);
             })
             .WithName("Public_EnrollInSession")
@@ -122,7 +140,8 @@ public static class PublicEnrollmentEndpoints
 UPDATE dbo.[Participant]
 SET FirstName = @firstName,
     LastName = @lastName,
-    CompanyName = @companyName
+    CompanyName = @companyName,
+    UpdatedAt = SYSUTCDATETIME()
 WHERE Id = @id;";
 
             await conn.ExecuteAsync(
@@ -154,10 +173,61 @@ SELECT CAST(SCOPE_IDENTITY() AS INT);";
             return false;
         }
     }
+
+    private static string NormalizePersonField(string value, int maxLength)
+    {
+        var normalized = Regex.Replace(value, @"\s+", " ").Trim();
+        if (normalized.Length > maxLength)
+        {
+            normalized = normalized[..maxLength];
+        }
+        return normalized;
+    }
+
+    private static string? NormalizeCompanyName(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var sanitized = Regex.Replace(value, @"\s+", " ").Trim();
+        if (sanitized.Length > 200)
+        {
+            sanitized = sanitized[..200];
+        }
+
+        return sanitized;
+    }
+
+    private static bool PrefersHtmlRedirect(HttpContext context)
+    {
+        if (!context.Request.Headers.TryGetValue(HeaderNames.Accept, out var accept))
+        {
+            return false;
+        }
+
+        foreach (var value in accept)
+        {
+            if (value?.IndexOf("text/html", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string BuildRedirectUrl(int sessionId, bool alreadyEnrolled, int seatsLeft)
+    {
+        var status = alreadyEnrolled ? "already" : "success";
+        var query = $"sessionId={sessionId}&status={status}&seatsLeft={Math.Max(0, seatsLeft)}";
+        return $"/inscription/success?{query}";
+    }
 }
 
 file sealed record EnrollmentRequest(string FirstName, string LastName, string Email, string? CompanyName);
 
-file sealed record EnrollmentResponse(int SessionId, int ParticipantId, bool AlreadyEnrolled, int SeatsLeft);
+file sealed record EnrollmentResponse(int SessionId, int ParticipantId, bool AlreadyEnrolled, int SeatsLeft, string RedirectUrl);
 
 file sealed record SessionSeats(int SeatsTotal, int SeatsTaken);

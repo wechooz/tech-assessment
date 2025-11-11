@@ -142,6 +142,7 @@ type EnrollmentResponse = {
   participantId: number;
   alreadyEnrolled: boolean;
   seatsLeft: number;
+  redirectUrl?: string;
 };
 
 type EnrollmentFormValues = {
@@ -666,7 +667,7 @@ function PublicCatalogue({
           firstName,
           lastName,
           email,
-          companyName: companyName || null,
+          companyName: companyName ? companyName.slice(0, 200) : null,
         }),
       });
 
@@ -681,6 +682,10 @@ function PublicCatalogue({
       }
 
       const data: EnrollmentResponse = await response.json();
+      if (data.redirectUrl) {
+        window.location.assign(data.redirectUrl);
+        return;
+      }
       setEnrollSuccess(data.alreadyEnrolled ? "Vous étiez déjà inscrit à cette session." : "Inscription enregistrée !");
       setEnrollValues({ ...enrollmentInitialValues });
       setDetail((prev) => {
@@ -1204,6 +1209,8 @@ function PublicCatalogue({
                         onChange={handleEnrollChange("firstName")}
                         disabled={enrollSubmitting}
                         required
+                        maxLength={100}
+                        autoComplete="given-name"
                       />
                       <TextInput
                         label="Nom"
@@ -1212,14 +1219,19 @@ function PublicCatalogue({
                         onChange={handleEnrollChange("lastName")}
                         disabled={enrollSubmitting}
                         required
+                        maxLength={100}
+                        autoComplete="family-name"
                       />
                       <TextInput
+                        type="email"
                         label="Email"
                         placeholder="vous@example.com"
                         value={enrollValues.email}
                         onChange={handleEnrollChange("email")}
                         disabled={enrollSubmitting}
                         required
+                        maxLength={256}
+                        autoComplete="email"
                       />
                       <TextInput
                         label="Organisation"
@@ -1227,6 +1239,8 @@ function PublicCatalogue({
                         value={enrollValues.companyName}
                         onChange={handleEnrollChange("companyName")}
                         disabled={enrollSubmitting}
+                        maxLength={200}
+                        autoComplete="organization"
                       />
 
                       <Group justify="flex-end">
@@ -1310,13 +1324,113 @@ function ThemedPublicCatalogue() {
   );
 }
 
+const EnrollmentSuccessApp: React.FC = () => {
+  const params = React.useMemo(() => new URLSearchParams(window.location.search), []);
+  const sessionIdParam = params.get("sessionId");
+  const status = params.get("status") ?? "success";
+  const seatsLeftParam = params.get("seatsLeft");
+  const sessionId = sessionIdParam ? Number(sessionIdParam) : null;
+  const [detail, setDetail] = useState<SessionDetailDto | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const already = status === "already";
+  const seatsLeft = seatsLeftParam ? Number(seatsLeftParam) : null;
+
+  useEffect(() => {
+    if (!sessionId || Number.isNaN(sessionId)) {
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    fetchJson<SessionDetailDto>(`/_api/public/sessions/${sessionId}`)
+      .then((data) => setDetail(data))
+      .catch((err: Error) => setError(err?.message ?? "Impossible d'afficher la session."))
+      .finally(() => setLoading(false));
+  }, [sessionId]);
+
+  const heading = already ? "Vous étiez déjà inscrit·e" : "Merci ! Votre inscription est confirmée.";
+  const subHeading = already
+    ? "Nous avons retrouvé votre inscription précédente. Vous recevrez le rappel automatiquement."
+    : "Un e-mail récapitulatif vous sera adressé avec les informations pratiques.";
+
+  return (
+    <MantineProvider theme={appTheme} defaultColorScheme="light">
+      <AppShell padding="lg">
+        <AppShell.Main>
+          <Container size="sm" py="xl">
+            <Stack gap="lg">
+              <Stack gap={4}>
+                <Title order={2}>{heading}</Title>
+                <Text size="sm" c="dimmed">
+                  {subHeading}
+                </Text>
+                {typeof seatsLeft === "number" && (
+                  <Text size="sm" c="dimmed">
+                    Places restantes : {seatsLeft >= 0 ? seatsLeft : "—"}
+                  </Text>
+                )}
+              </Stack>
+
+              {loading && (
+                <Stack gap="sm">
+                  <Skeleton height={24} radius="sm" />
+                  <Skeleton height={80} radius="md" />
+                </Stack>
+              )}
+
+              {!loading && !sessionId && (
+                <Alert color="red">
+                  Impossible d'identifier la session concernée. Retournez au catalogue pour poursuivre votre navigation.
+                </Alert>
+              )}
+
+              {!loading && error && (
+                <Alert color="red">
+                  {error}
+                </Alert>
+              )}
+
+              {!loading && !error && detail && (
+                <Paper withBorder radius="md">
+                  <Stack gap="xs">
+                    <Text fw={600}>{detail.title}</Text>
+                    <Text size="sm" c="dimmed">
+                      {formatAudience(detail.audience)} • {formatMode(detail.deliveryMode)}
+                    </Text>
+                    <Text size="sm">
+                      {dateFormatter.format(new Date(detail.startDate))} — {detail.durationHours} h
+                    </Text>
+                    <Text size="sm" c="dimmed">
+                      {detail.shortDescription || "Les détails complets seront communiqués par email."}
+                    </Text>
+                  </Stack>
+                </Paper>
+              )}
+
+              <Group justify="flex-end">
+                <Button variant="light" onClick={() => (window.location.href = "/")}>
+                  Retour au catalogue
+                </Button>
+              </Group>
+            </Stack>
+          </Container>
+        </AppShell.Main>
+      </AppShell>
+    </MantineProvider>
+  );
+};
+
 export default ThemedPublicCatalogue;
 
 const rootElement = document.getElementById("react-app");
 if (rootElement) {
+  const RootComponent = window.location.pathname.startsWith("/inscription/success")
+    ? EnrollmentSuccessApp
+    : ThemedPublicCatalogue;
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
-      <ThemedPublicCatalogue />
+      <RootComponent />
     </React.StrictMode>
   );
 }
