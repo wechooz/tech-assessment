@@ -16,6 +16,7 @@ using WeChooz.TechAssessment.Web.Infrastructure.Options;
 using WeChooz.TechAssessment.Web.Infrastructure.Repositories;
 using WeChooz.TechAssessment.Web.Infrastructure.Repositories.Dapper;
 using WeChooz.TechAssessment.Web.Public;
+using WeChooz.TechAssessment.Web.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -183,6 +184,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapPublicEnrollmentEndpoints();
 app.MapPublicSessionsEndpoints();
+app.UseMiddleware<AdminCsrfMiddleware>();
 app.MapAdminEndpoints();
 
 app.MapDefaultEndpoints();          // /health + /alive (en DEV uniquement)

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using WeChooz.TechAssessment.Web.Admin.Dto;
+using WeChooz.TechAssessment.Web.Features.Admin.Auth;
 using WeChooz.TechAssessment.Web.Infrastructure.Constants;
 using WeChooz.TechAssessment.Web.Infrastructure.Errors;
 using WeChooz.TechAssessment.Web.Infrastructure.Repositories;
@@ -14,6 +15,7 @@ internal static class AdminEndpoints
     public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var admin = endpoints.MapGroup(RoutePrefixes.Admin).RequireAuthorization();
+        admin.MapLogoutEndpoint();
 
         admin.MapGet("/me", (ClaimsPrincipal principal) =>
         {

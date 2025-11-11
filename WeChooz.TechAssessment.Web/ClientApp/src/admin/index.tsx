@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { marked } from "marked";
 import "@mantine/core/styles.css";
+import "@mantine/notifications/styles.css";
 import {
   MantineProvider,
   AppShell,
@@ -34,6 +35,7 @@ import {
 } from "@mantine/core";
 import type { MantineTheme, MantineThemeOverride } from "@mantine/core";
 import { useDisclosure, useLocalStorage } from "@mantine/hooks";
+import { Notifications, showNotification } from "@mantine/notifications";
 import AppHeader, { ThemeColorScheme } from "../shared/AppHeader";
 import { sanitizeHtml } from "../shared/sanitizeHtml";
 
@@ -417,6 +419,7 @@ async function api<T>(input: RequestInfo, init: RequestInit = {}): Promise<T> {
   const headers = {
     "Content-Type": "application/json",
     ...(init.headers ?? {}),
+    "X-Requested-With": "XMLHttpRequest",
   };
   const response = await fetch(input, {
     credentials: "include",
@@ -582,122 +585,150 @@ const AdminAppShell = () => {
     }
   }, [activeSection]);
 
+  const handleLogout = React.useCallback(async () => {
+    try {
+      const response = await fetch("/_api/admin/logout", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "X-Requested-With": "XMLHttpRequest",
+        },
+      });
+
+      if (response.status === 204) {
+        window.location.href = "/";
+        return;
+      }
+
+      throw new Error(`Unexpected status ${response.status}`);
+    } catch (error) {
+      console.error("Failed to logout", error);
+      showNotification({
+        color: "red",
+        title: "Erreur",
+        message: "Erreur lors de la déconnexion",
+      });
+    }
+  }, []);
+
   return (
     <MantineProvider theme={adminTheme} defaultColorScheme={colorScheme} forceColorScheme={colorScheme}>
-      <AppShell padding="lg" header={{ height: 64 }} navbar={{ width: 280, breakpoint: "sm" }}>
-        <AppShell.Header>
-          <AppHeader
-            title="Pilotage des formations"
-            subtitle={
-              currentSection
-                ? `Console d'administration - Section active : ${currentSection.label}`
-                : "Console d'administration - Supervision du catalogue, des sessions et des intervenants."
-            }
-            colorScheme={colorScheme}
-            onToggleColorScheme={toggleColorScheme}
-            action={{
-              label: "Retour au site public",
-              icon: "back",
-              onClick: () => (window.location.href = "/"),
-              variant: "light",
-              hideLabel: true,
-              ariaLabel: "Revenir au catalogue public",
-              tooltip: "Revenir au catalogue public",
-            }}
-          />
-        </AppShell.Header>
+      <>
+        <Notifications position="top-right" />
+        <AppShell padding="lg" header={{ height: 64 }} navbar={{ width: 280, breakpoint: "sm" }}>
+          <AppShell.Header>
+            <AppHeader
+              title="Pilotage des formations"
+              subtitle={
+                currentSection
+                  ? `Console d'administration - Section active : ${currentSection.label}`
+                  : "Console d'administration - Supervision du catalogue, des sessions et des intervenants."
+              }
+              colorScheme={colorScheme}
+              onToggleColorScheme={toggleColorScheme}
+              action={{
+                label: "Déconnexion",
+                onClick: handleLogout,
+                variant: "light",
+                color: "red",
+                tooltip: "Se déconnecter et revenir au site public",
+                ariaLabel: "Déconnexion",
+              }}
+            />
+          </AppShell.Header>
 
-        <AppShell.Navbar p="md">
-          <Stack gap="md">
-            <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-              Navigation
-            </Text>
-            <Stack gap="xs">
-              {profileLoading ? (
-                <Text size="xs" c="dimmed">
-                  Chargement des sections disponibles...
-                </Text>
-              ) : allowedSections.length === 0 ? (
-                <Text size="xs" c="dimmed">
-                  Aucune section disponible pour votre profil.
-                </Text>
-              ) : (
-                allowedSections.map((section) => {
-                  const Icon = section.icon;
-                  const active = section.value === activeSection;
-                  return (
-                    <NavLink
-                      key={section.value}
-                      label={section.label}
-                      description={section.description}
-                      active={active}
-                      leftSection={
-                        <ThemeIcon
-                          color={section.color}
-                          variant={active ? "filled" : "light"}
-                          radius="md"
-                          size="lg"
-                        >
-                          <Icon size={16} />
-                        </ThemeIcon>
-                      }
-                      onClick={() => setActiveSection(section.value)}
-                    />
-                  );
-                })
-              )}
+          <AppShell.Navbar p="md">
+            <Stack gap="md">
+              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
+                Navigation
+              </Text>
+              <Stack gap="xs">
+                {profileLoading ? (
+                  <Text size="xs" c="dimmed">
+                    Chargement des sections disponibles...
+                  </Text>
+                ) : allowedSections.length === 0 ? (
+                  <Text size="xs" c="dimmed">
+                    Aucune section disponible pour votre profil.
+                  </Text>
+                ) : (
+                  allowedSections.map((section) => {
+                    const Icon = section.icon;
+                    const active = section.value === activeSection;
+                    return (
+                      <NavLink
+                        key={section.value}
+                        label={section.label}
+                        description={section.description}
+                        active={active}
+                        leftSection={
+                          <ThemeIcon
+                            color={section.color}
+                            variant={active ? "filled" : "light"}
+                            radius="md"
+                            size="lg"
+                          >
+                            <Icon size={16} />
+                          </ThemeIcon>
+                        }
+                        onClick={() => setActiveSection(section.value)}
+                      />
+                    );
+                  })
+                )}
+              </Stack>
             </Stack>
-          </Stack>
-        </AppShell.Navbar>
+          </AppShell.Navbar>
 
-        <AppShell.Main>
-          <Container size="xl" py="lg">
-            {requireLogin ? (
-              <Paper radius="lg" p="xl">
-                <Stack gap="md">
-                  <Stack gap={4}>
-                    <Title order={4}>Authentification requise</Title>
+          <AppShell.Main>
+            <Container size="xl" py="lg">
+              {requireLogin ? (
+                <Paper radius="lg" p="xl">
+                  <Stack gap="md">
+                    <Stack gap={4}>
+                      <Title order={4}>Authentification requise</Title>
+                      <Text size="sm" c="dimmed">
+                        Depuis le front-office, ouvrez le panneau Paramètres et connectez-vous avec l'identifiant{" "}
+                        <strong>formation</strong> ou <strong>sales</strong>.
+                      </Text>
+                    </Stack>
+                    <Group>
+                      <Button variant="light" onClick={() => (window.location.href = "/")}>
+                        Retourner vers le site
+                      </Button>
+                    </Group>
+                  </Stack>
+                </Paper>
+              ) : profileLoading ? (
+                <Paper radius="lg" p="xl" pos="relative">
+                  <LoadingOverlay visible />
+                  <Stack gap="sm">
+                    <Title order={4}>Chargement du profil</Title>
                     <Text size="sm" c="dimmed">
-                      Depuis le front-office, ouvrez le panneau Paramètres et connectez-vous avec l'identifiant{" "}
-                      <strong>formation</strong> ou <strong>sales</strong>.
+                      Merci de patienter pendant la récupération de vos autorisations.
                     </Text>
                   </Stack>
-                  <Group>
-                    <Button variant="light" onClick={() => (window.location.href = "/")}>
-                      Retourner vers le site
-                    </Button>
-                  </Group>
-                </Stack>
-              </Paper>
-            ) : profileLoading ? (
-              <Paper radius="lg" p="xl" pos="relative">
-                <LoadingOverlay visible />
-                <Stack gap="sm">
-                  <Title order={4}>Chargement du profil</Title>
-                  <Text size="sm" c="dimmed">
-                    Merci de patienter pendant la récupération de vos autorisations.
-                  </Text>
-                </Stack>
-              </Paper>
-            ) : profileError ? (
-              <Alert color="red">
-                {profileError}
-              </Alert>
-            ) : allowedSections.length === 0 ? (
-              <Paper radius="lg" p="xl">
-                <Stack gap="sm">
-                  <Title order={4}>Aucune section disponible</Title>
-                  <Text size="sm" c="dimmed">
-                    Votre profil ne dispose d'aucune autorisation sur cette console. Merci de contacter un administrateur.
-                  </Text>
-                </Stack>
-              </Paper>
-            ) : (
-              renderSection()
-            )}
+                </Paper>
+              ) : profileError ? (
+                <Alert color="red">
+                  {profileError}
+                </Alert>
+              ) : allowedSections.length === 0 ? (
+                <Paper radius="lg" p="xl">
+                  <Stack gap="sm">
+                    <Title order={4}>Aucune section disponible</Title>
+                    <Text size="sm" c="dimmed">
+                      Votre profil ne dispose d'aucune autorisation sur cette console. Merci de contacter un administrateur.
+                    </Text>
+                  </Stack>
+                </Paper>
+              ) : (
+                renderSection()
+              )}
           </Container>
         </AppShell.Main>
       </AppShell>
+    </>
     </MantineProvider>
   );
 };
