@@ -21,6 +21,25 @@ dotnet run --project WeChooz.TechAssessment.AppHost
 ```
 
 Le projet .NET Aspire se charge alors de restaurer le front, déployer la base `formation` et démarrer les conteneurs nécessaires.
+Une fois l’AppHost lancé, l’ouverture du tableau de bord Aspire (port 18888 par défaut) permet d’accéder directement aux URLs exposées (`webfrontend`, Redis Insight, SQL logs, etc.). En local, `/` et `/admin` restent accessibles via `http://localhost:5193` (ou le port affiché dans Aspire).
+
+#### Observabilité
+
+- **Health** :  
+  - `GET /alive` → vivacité (vérifie uniquement la sonde `self`, par exemple idéale pour Kubernetes liveness).  
+  - `GET /health` → readiness SQL + Redis. Tant que l’un des deux backends n’est pas prêt, l’endpoint renvoie `503`.
+- **Traces OpenTelemetry** : exporter les traces vers un collecteur en positionnant `OTEL_EXPORTER_OTLP_ENDPOINT` (ex. `http://localhost:4317`). Aspire forwarde ensuite vers ce collecteur ; aucune autre configuration n’est nécessaire.
+
+#### Tests automatisés
+
+Les gardes-fous essentiels (validation des filtres/paging/sorting/email et scénarios d’inscription) sont couverts par des tests unitaires et d’intégration (`WeChooz.TechAssessment.Tests`).  
+Exécution :
+
+```bash
+dotnet test WeChooz.TechAssessment.Tests/WeChooz.TechAssessment.Tests.csproj
+```
+
+(Si un build tourne déjà via Aspire, arrêter le process `WeChooz.TechAssessment.Web.exe` avant de lancer les tests pour éviter les fichiers verrouillés.)
 
 ### URLs utiles
 

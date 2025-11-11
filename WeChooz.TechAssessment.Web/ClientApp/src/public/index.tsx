@@ -1,5 +1,6 @@
 import React, { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
+import { marked } from "marked";
 import "@mantine/core/styles.css";
 import {
   ActionIcon,
@@ -35,6 +36,11 @@ import {
 import { useDebouncedValue, useDisclosure, useHotkeys, useLocalStorage } from "@mantine/hooks";
 import AppHeader, { ThemeColorScheme } from "../shared/AppHeader";
 import { sanitizeHtml } from "../shared/sanitizeHtml";
+
+marked.setOptions({
+  gfm: true,
+  breaks: true,
+});
 
 type IconProps = React.ComponentPropsWithoutRef<"svg"> & { size?: number };
 
@@ -123,6 +129,7 @@ type SessionDetailDto = {
   courseId: number;
   title: string;
   shortDescription?: string | null;
+  longDescriptionMarkdown?: string | null;
   longDescriptionHtml?: string | null;
   audience: string;
   startDate: string;
@@ -161,25 +168,25 @@ const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
 });
 
 const audienceLabel: Record<string, string> = {
-  elu: "Elus",
-  president: "Presidents",
+  elu: "Élus",
+  president: "Présidents",
 };
 
 const modeLabel: Record<string, string> = {
-  presentiel: "Presentiel",
-  distance: "A distance",
+  presentiel: "Présentiel",
+  distance: "À distance",
 };
 
 const audienceOptions = [
   { label: "Tous", value: "all" },
-  { label: "Elus", value: "elu" },
-  { label: "Presidents", value: "president" },
+  { label: "Élus", value: "elu" },
+  { label: "Présidents", value: "president" },
 ];
 
 const modeOptions = [
   { label: "Tous", value: "all" },
-  { label: "Presentiel", value: "presentiel" },
-  { label: "A distance", value: "distance" },
+  { label: "Présentiel", value: "presentiel" },
+  { label: "À distance", value: "distance" },
 ];
 
 const stickyHeaderStyle: React.CSSProperties = {
@@ -366,6 +373,22 @@ function PublicCatalogue({
   const [detail, setDetail] = useState<SessionDetailDto | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
+  const detailDescriptionHtml = useMemo(() => {
+    if (!detail) {
+      return "";
+    }
+
+    if (detail.longDescriptionMarkdown?.trim()) {
+      const rendered = marked.parse(detail.longDescriptionMarkdown);
+      return typeof rendered === "string" ? sanitizeHtml(rendered) : "";
+    }
+
+    if (detail.longDescriptionHtml) {
+      return sanitizeHtml(detail.longDescriptionHtml);
+    }
+
+    return "";
+  }, [detail]);
   const detailAbort = useRef<AbortController | null>(null);
   const [enrollValues, setEnrollValues] = useState<EnrollmentFormValues>(() => ({ ...enrollmentInitialValues }));
   const [enrollSubmitting, setEnrollSubmitting] = useState(false);
@@ -936,7 +959,7 @@ function PublicCatalogue({
                     Valider
                   </Button>
                   <Button variant="outline" onClick={clearFilters}>
-                    Reinitialiser
+                    Réinitialiser
                   </Button>
                 </Group>
               </Box>
@@ -1004,7 +1027,7 @@ function PublicCatalogue({
                               </Table.Th>
                               <Table.Th style={{ ...stickyHeaderStyle, width: rem(100), textAlign: "right" }}>
                                 <Text fw={600} size="sm">
-                                  Duree
+                                  Durée
                                 </Text>
                               </Table.Th>
                               <Table.Th style={{ ...stickyHeaderStyle, width: rem(140), textAlign: "right" }}>
@@ -1145,11 +1168,11 @@ function PublicCatalogue({
 
                 <Divider />
 
-                {detail.longDescriptionHtml ? (
+                {detailDescriptionHtml ? (
                   <Paper withBorder radius="md" p="sm">
                     <Box
                       style={{ fontSize: "0.95rem", lineHeight: 1.5 }}
-                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(detail.longDescriptionHtml) }}
+                      dangerouslySetInnerHTML={{ __html: detailDescriptionHtml }}
                     />
                   </Paper>
                 ) : (

@@ -51,7 +51,11 @@ internal static class CourseContentFormatter
         var sanitizer = new HtmlSanitizer();
         sanitizer.AllowedAttributes.Add("target");
         sanitizer.AllowedAttributes.Add("rel");
+        sanitizer.AllowedAttributes.Add("style");
+        sanitizer.AllowedCssProperties.Add("color");
         sanitizer.AllowedSchemes.Add("mailto");
+        sanitizer.AllowedTags.Add("u");
+        sanitizer.AllowedTags.Add("span");
         return sanitizer;
     }
 }

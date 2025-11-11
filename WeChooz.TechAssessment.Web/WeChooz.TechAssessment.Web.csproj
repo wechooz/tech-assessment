@@ -23,6 +23,8 @@
     <PackageReference Include="Markdig" Version="*" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="9.10.0" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" Version="9.5.2" />
+    <PackageReference Include="AspNetCore.HealthChecks.SqlServer" Version="9.0.0" />
+    <PackageReference Include="AspNetCore.HealthChecks.Redis" Version="9.0.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="*" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.10" />
     <PackageReference Include="Microsoft.TypeScript.MSBuild" Version="5.9.3">
@@ -46,6 +48,15 @@
       <SubType>Code</SubType>
     </TypeScriptCompile>
     <TypeScriptCompile Include="ClientApp\src\public\index.tsx" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <RazorGenerate Include="Home\_Views\**\*.cshtml">
+      <TargetPath>Views/Home/%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </RazorGenerate>
+    <RazorGenerate Include="Admin\_Views\**\*.cshtml">
+      <TargetPath>Views/Admin/%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </RazorGenerate>
   </ItemGroup>
 
 </Project>

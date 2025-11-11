@@ -1,5 +1,6 @@
 using System;
-using WeChooz.TechAssessment.Web.Public;
+using WeChooz.TechAssessment.Web.Infrastructure.Constants;
+using WeChooz.TechAssessment.Web.Infrastructure.Validation;
 
 namespace WeChooz.TechAssessment.Tests.Public;
 
@@ -13,12 +14,12 @@ public class PublicSessionFilterValidatorTests
         var startTo = new DateTime(2025, 02, 01);
 
         // Act
-        var ok = PublicSessionFilterValidator.TryNormalize(
+        var ok = FilterValidator.TryBuildPublicSessionFilters(
             "  ELU ",
             " Distance",
             startFrom,
             startTo,
-            null,
+            Sorting.Public.DefaultColumn,
             "DESC",
             out var filters,
             out var error);
@@ -38,13 +39,13 @@ public class PublicSessionFilterValidatorTests
     [Fact]
     public void TryNormalize_ReturnsError_ForUnknownAudience()
     {
-        var ok = PublicSessionFilterValidator.TryNormalize(
+        var ok = FilterValidator.TryBuildPublicSessionFilters(
             "marketing",
             "presentiel",
             null,
             null,
-            null,
-            null,
+            Sorting.Public.DefaultColumn,
+            Sorting.Directions.Default,
             out _,
             out var error);
 
@@ -55,13 +56,13 @@ public class PublicSessionFilterValidatorTests
     [Fact]
     public void TryNormalize_ReturnsError_WhenStartFromIsAfterStartTo()
     {
-        var ok = PublicSessionFilterValidator.TryNormalize(
+        var ok = FilterValidator.TryBuildPublicSessionFilters(
             "elu",
             "presentiel",
             new DateTime(2025, 05, 10),
             new DateTime(2025, 05, 01),
-            null,
-            null,
+            Sorting.Public.DefaultColumn,
+            Sorting.Directions.Default,
             out _,
             out var error);
 

@@ -2,10 +2,11 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using WeChooz.TechAssessment.Web.Infrastructure.Constants;
 
 namespace WeChooz.TechAssessment.Web.Authentication;
 
-[Route("_api/admin/login")]
+[Route(RoutePrefixes.Admin + "/login")]
 public class PerformLoginEndpoint : Ardalis.ApiEndpoints.EndpointBaseAsync.WithRequest<PerformLoginRequest>
     .WithActionResult
 {
@@ -14,25 +15,32 @@ public class PerformLoginEndpoint : Ardalis.ApiEndpoints.EndpointBaseAsync.WithR
     {
         if (string.IsNullOrWhiteSpace(request.Login))
         {
-            return BadRequest("Login cannot be empty.");
+            return Problem(detail: "Veuillez indiquer un identifiant.", statusCode: StatusCodes.Status400BadRequest);
         }
 
         var normalizedLogin = request.Login.Trim().ToLowerInvariant();
-        if (normalizedLogin == "formation" || normalizedLogin == "sales")
+        var resolvedRole = normalizedLogin switch
         {
-            var identity = new ClaimsIdentity(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                ClaimTypes.Name,
-                ClaimTypes.Role);
+            var login when string.Equals(login, Roles.Formation, StringComparison.Ordinal) => Roles.Formation,
+            var login when string.Equals(login, Roles.Sales, StringComparison.Ordinal) => Roles.Sales,
+            _ => null
+        };
 
-            identity.AddClaim(new Claim(ClaimTypes.Name, normalizedLogin));
-            identity.AddClaim(new Claim(ClaimTypes.Role, normalizedLogin));
-
-            var principal = new ClaimsPrincipal(identity);
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
-            return Ok(new { login = normalizedLogin });
+        if (resolvedRole is null)
+        {
+            return Problem(detail: "Identifiant inconnu. Essayez « formation » ou « sales ».", statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        return Unauthorized();
+        var identity = new ClaimsIdentity(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            ClaimTypes.Name,
+            ClaimTypes.Role);
+
+        identity.AddClaim(new Claim(ClaimTypes.Name, resolvedRole));
+        identity.AddClaim(new Claim(ClaimTypes.Role, resolvedRole));
+
+        var principal = new ClaimsPrincipal(identity);
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+        return Ok(new { login = resolvedRole });
     }
 }

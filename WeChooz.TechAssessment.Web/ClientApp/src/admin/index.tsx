@@ -28,6 +28,7 @@ import {
   NavLink,
   ThemeIcon,
   Box,
+  Tabs,
   useMantineTheme,
   useComputedColorScheme,
 } from "@mantine/core";
@@ -400,8 +401,17 @@ const modeMeta: Record<string, { label: string; color: string }> = {
   distance: { label: "Distanciel", color: "teal" },
 };
 
-const getAudienceMeta = (audience: string) => audienceMeta[audience] ?? { label: audience, color: "gray" };
-const getModeMeta = (mode: string) => modeMeta[mode] ?? { label: mode, color: "gray" };
+const normalizeKey = (value?: string | null) => (value ?? "").toLowerCase();
+
+const getAudienceMeta = (audience: string) => {
+  const key = normalizeKey(audience);
+  return audienceMeta[key] ?? { label: audience, color: "gray" };
+};
+
+const getModeMeta = (mode: string) => {
+  const key = normalizeKey(mode);
+  return modeMeta[key] ?? { label: mode, color: "gray" };
+};
 
 async function api<T>(input: RequestInfo, init: RequestInit = {}): Promise<T> {
   const headers = {
@@ -710,6 +720,7 @@ const CoursesTab: React.FC = () => {
     audience: "",
     deliveryMode: "",
   });
+  const [descriptionTab, setDescriptionTab] = React.useState<"markdown" | "preview">("markdown");
   const callApi = useAdminApi();
   const { requireLogin } = useAdminAuth();
   const theme = useMantineTheme();
@@ -724,6 +735,7 @@ const CoursesTab: React.FC = () => {
       audience: "",
       deliveryMode: "",
     });
+    setDescriptionTab("markdown");
     setFormError(null);
     setEditing(null);
   }, []);
@@ -776,6 +788,7 @@ const CoursesTab: React.FC = () => {
         audience: detail.audience,
         deliveryMode: detail.deliveryMode,
       });
+      setDescriptionTab(detail.longDescriptionMarkdown ? "markdown" : "preview");
       openModal();
     } catch (error) {
       setFeedback({ type: "error", text: (error as Error).message });
@@ -1058,38 +1071,53 @@ const CoursesTab: React.FC = () => {
               setForm((prev) => ({ ...prev, shortDescription: event.currentTarget.value }))
             }
           />
-          <Textarea
-            label="Long description (Markdown)"
-            description="Préférez ce champ : il sera converti automatiquement en HTML."
-            minRows={6}
-            value={form.longDescriptionMarkdown}
-            onChange={(event) =>
-              setForm((prev) => ({ ...prev, longDescriptionMarkdown: event.currentTarget.value }))
-            }
-          />
-          <Box>
-            <Text size="sm" fw={500}>
-              Aperçu HTML
-            </Text>
-            <Paper
-              withBorder
-              radius="sm"
-              p="sm"
-              mt={4}
-              style={{
-                minHeight: 80,
-                backgroundColor: colorScheme === "dark" ? theme.colors.dark[6] : theme.colors.gray[0],
-              }}
-            >
-              {markdownPreviewHtml ? (
-                <div dangerouslySetInnerHTML={{ __html: markdownPreviewHtml }} />
-              ) : (
-                <Text size="sm" c="dimmed">
-                  Saisissez du Markdown pour afficher un aperçu en direct.
-                </Text>
-              )}
-            </Paper>
-          </Box>
+          <Tabs
+            value={descriptionTab}
+            onChange={(value) => setDescriptionTab((value as "markdown" | "preview") ?? "markdown")}
+            keepMounted={false}
+          >
+            <Tabs.List mb="xs">
+              <Tabs.Tab value="markdown">Markdown</Tabs.Tab>
+              <Tabs.Tab value="preview">Preview</Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Panel value="markdown">
+              <Textarea
+                label="Description longue (Markdown)"
+                description="Préférez ce champ : il sera converti automatiquement en HTML."
+                minRows={6}
+                value={form.longDescriptionMarkdown}
+                onChange={(event) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    longDescriptionMarkdown: event.currentTarget.value,
+                  }))
+                }
+              />
+            </Tabs.Panel>
+            <Tabs.Panel value="preview">
+              <Text size="sm" fw={500}>
+                Aperçu HTML
+              </Text>
+              <Paper
+                withBorder
+                radius="sm"
+                p="sm"
+                mt={4}
+                style={{
+                  minHeight: 80,
+                  backgroundColor: colorScheme === "dark" ? theme.colors.dark[6] : theme.colors.gray[0],
+                }}
+              >
+                {markdownPreviewHtml ? (
+                  <div dangerouslySetInnerHTML={{ __html: markdownPreviewHtml }} />
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    Saisissez du Markdown pour afficher un aperçu en direct.
+                  </Text>
+                )}
+              </Paper>
+            </Tabs.Panel>
+          </Tabs>
           <Textarea
             label="Description longue (HTML - legacy)"
             description="Optionnel : utilisez uniquement si vous devez saisir du HTML existant."

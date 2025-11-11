@@ -5,6 +5,7 @@ public sealed record SessionDetailDto(
     int CourseId,
     string Title,
     string? ShortDescription,
+    string? LongDescriptionMarkdown,
     string? LongDescriptionHtml,
     string Audience,
     DateTime StartDate,

@@ -1,24 +1,44 @@
-using System.Data;
 using System.Data.Common;
 using System.Globalization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Options;
 using Vite.AspNetCore;
+using WeChooz.TechAssessment.ServiceDefaults.Health;
 using WeChooz.TechAssessment.Web.Admin;
 using WeChooz.TechAssessment.Web.Endpoints;
+using WeChooz.TechAssessment.Web.Infrastructure.Constants;
+using WeChooz.TechAssessment.Web.Infrastructure.Errors;
+using WeChooz.TechAssessment.Web.Infrastructure.Options;
+using WeChooz.TechAssessment.Web.Infrastructure.Repositories;
+using WeChooz.TechAssessment.Web.Infrastructure.Repositories.Dapper;
 using WeChooz.TechAssessment.Web.Public;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add service defaults & Aspire client integrations.
-builder.AddServiceDefaults();
+builder.AddServiceDefaults(); // already configures OTel + default health checks
 
-var sqlServerConnectionString = builder.Configuration.GetConnectionString("formation") ?? throw new InvalidOperationException("Connection string 'formation' not found.");
-var redisConnectionString = builder.Configuration.GetConnectionString("cache") ?? throw new InvalidOperationException("Connection string 'cache' not found.");
+var databaseConnectionString = builder.Configuration.GetConnectionString("Default")
+    ?? builder.Configuration["ConnectionStrings:Default"]
+    ?? builder.Configuration.GetConnectionString("formation")
+    ?? builder.Configuration["ConnectionStrings:formation"]
+    ?? throw new InvalidOperationException("Missing connection string 'Default' or 'formation'.");
+
+var redisConnectionString = builder.Configuration["Redis:ConnectionString"]
+    ?? builder.Configuration.GetConnectionString("cache")
+    ?? builder.Configuration["ConnectionStrings:cache"]
+    ?? throw new InvalidOperationException("Missing configuration value 'Redis:ConnectionString' or connection string 'cache'.");
+
+builder.Services.Configure<DatabaseOptions>(options => options.ConnectionString = databaseConnectionString);
+builder.Services.Configure<RedisOptions>(options => options.ConnectionString = redisConnectionString);
+
+builder.Services.AddHealthChecks() // on COMPLÈTE les checks existants
+    .AddSqlServer(databaseConnectionString, name: "sql", tags: new[] { HealthTags.Ready })     // readiness SQL
+    .AddRedis(redisConnectionString, name: "redis", tags: new[] { HealthTags.Ready });    // readiness Redis
 
 var defaultCulture = new CultureInfo("fr-FR");
 CultureInfo.DefaultThreadCurrentCulture = defaultCulture;
@@ -45,7 +65,7 @@ builder.Services.AddAuthentication("Cookies")
         {
             OnRedirectToLogin = context =>
             {
-                if (context.Request.Path.StartsWithSegments("/_api", StringComparison.OrdinalIgnoreCase))
+                if (context.Request.Path.StartsWithSegments(RoutePrefixes.ApiRoot, StringComparison.OrdinalIgnoreCase))
                 {
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                     return Task.CompletedTask;
@@ -56,7 +76,7 @@ builder.Services.AddAuthentication("Cookies")
             },
             OnRedirectToAccessDenied = context =>
             {
-                if (context.Request.Path.StartsWithSegments("/_api", StringComparison.OrdinalIgnoreCase))
+                if (context.Request.Path.StartsWithSegments(RoutePrefixes.ApiRoot, StringComparison.OrdinalIgnoreCase))
                 {
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;
                     return Task.CompletedTask;
@@ -73,20 +93,22 @@ builder.Services.AddAuthorization(options =>
         .RequireAuthenticatedUser()
         .Build();
 
-    options.AddPolicy("Formation", policy => policy.Combine(defaultPolicy).RequireRole("formation"));
-    options.AddPolicy("Sales", policy => policy.Combine(defaultPolicy).RequireRole("sales"));
-    options.AddPolicy("Participants", policy => policy.Combine(defaultPolicy).RequireRole("formation", "sales"));
+    options.AddPolicy("Formation", policy => policy.Combine(defaultPolicy).RequireRole(Roles.Formation));
+    options.AddPolicy("Sales", policy => policy.Combine(defaultPolicy).RequireRole(Roles.Sales));
+    options.AddPolicy("Participants", policy => policy.Combine(defaultPolicy).RequireRole(Roles.Formation, Roles.Sales));
 });
 
 builder.Services.AddScoped<DbConnection>(sp =>
 {
-    var cs = builder.Configuration.GetConnectionString("formation")
-             ?? throw new InvalidOperationException("Missing connection string 'formation'.");
-
-    return new SqlConnection(cs);
+    var databaseOptions = sp.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+    return new SqlConnection(databaseOptions.ConnectionString);
 });
-builder.Services.AddScoped<IDbConnection>(sp => sp.GetRequiredService<DbConnection>());
 builder.Services.AddScoped<IParticipantAdminService, ParticipantAdminService>();
+builder.Services.AddScoped<ICourseRepository, DapperCourseRepository>();
+builder.Services.AddScoped<ITrainerRepository, DapperTrainerRepository>();
+builder.Services.AddScoped<ISessionRepository, DapperSessionRepository>();
+builder.Services.AddScoped<IParticipantRepository, DapperParticipantRepository>();
+builder.Services.AddScoped<IEnrollmentRepository, DapperEnrollmentRepository>();
 
 builder.Services.AddViteServices(options =>
 {
@@ -99,12 +121,22 @@ builder.Services.AddViteServices(options =>
 
 var app = builder.Build();
 
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        var feature = context.Features.Get<IExceptionHandlerFeature>();
+        var problem = ErrorMapper.ToProblemDetails(feature?.Error);
+        context.Response.ContentType = "application/problem+json";
+        context.Response.StatusCode = problem.Status ?? StatusCodes.Status500InternalServerError;
+        await context.Response.WriteAsJsonAsync(problem);
+    });
+});
+
 app.UseRequestLocalization(requestLocalizationOptions);
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
@@ -117,7 +149,6 @@ app.MapStaticAssets();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapDefaultEndpoints();
 
 app.MapControllers();
 
@@ -153,6 +184,8 @@ if (app.Environment.IsDevelopment())
 app.MapPublicEnrollmentEndpoints();
 app.MapPublicSessionsEndpoints();
 app.MapAdminEndpoints();
+
+app.MapDefaultEndpoints();          // /health + /alive (en DEV uniquement)
 
 app.Run();
 
