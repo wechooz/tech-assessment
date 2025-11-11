@@ -33,6 +33,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useDebouncedValue, useDisclosure, useHotkeys, useLocalStorage } from "@mantine/hooks";
+import AppHeader, { ThemeColorScheme } from "../shared/AppHeader";
 
 type IconProps = React.ComponentPropsWithoutRef<"svg"> & { size?: number };
 
@@ -96,33 +97,6 @@ const IconArrowsSort = (props: IconProps) => (
   </SvgIcon>
 );
 
-const IconSun = (props: IconProps) => (
-  <SvgIcon {...props}>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v2" />
-    <path d="M12 20v2" />
-    <path d="M4.93 4.93l1.41 1.41" />
-    <path d="M17.66 17.66l1.41 1.41" />
-    <path d="M2 12h2" />
-    <path d="M20 12h2" />
-    <path d="M4.93 19.07l1.41-1.41" />
-    <path d="M17.66 6.34l1.41-1.41" />
-  </SvgIcon>
-);
-
-const IconMoon = (props: IconProps) => (
-  <SvgIcon {...props}>
-    <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3a7 7 0 1 0 11.5 11.5z" />
-  </SvgIcon>
-);
-
-const IconSettings = (props: IconProps) => (
-  <SvgIcon {...props}>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-  </SvgIcon>
-);
-
 /** ---------------- Types ---------------- **/
 type SessionListItemDto = {
   id: number;
@@ -162,10 +136,22 @@ type SessionDetailDto = {
   trainerEmail?: string | null;
 };
 
+type EnrollmentResponse = {
+  sessionId: number;
+  participantId: number;
+  alreadyEnrolled: boolean;
+  seatsLeft: number;
+};
+
+type EnrollmentFormValues = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  companyName: string;
+};
+
 type SortKey = "startDate" | "title";
 type DateRange = [Date | null, Date | null];
-type ThemeColorScheme = "light" | "dark";
-
 /** ---------------- Constants ---------------- **/
 const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "medium",
@@ -225,6 +211,13 @@ const appTheme = {
   },
 } as const;
 
+const enrollmentInitialValues: EnrollmentFormValues = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  companyName: "",
+};
+
 function toRangeIso(date: Date, boundary: "start" | "end") {
   return new Date(
     Date.UTC(
@@ -275,6 +268,24 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     throw new Error(`${res.status} ${res.statusText} ${text}`.trim());
   }
   return res.json() as Promise<T>;
+}
+
+async function extractErrorMessage(response: Response) {
+  try {
+    const raw = (await response.text()).trim();
+    if (!raw) return null;
+    try {
+      const data = JSON.parse(raw);
+      if (typeof data?.message === "string") {
+        return data.message;
+      }
+    } catch {
+      // fall through to return raw string
+    }
+    return raw;
+  } catch {
+    return null;
+  }
 }
 
 function sanitizeHtml(input?: string | null): string {
@@ -353,65 +364,6 @@ function MetaRow({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-type DateRangeInputsProps = {
-  value: DateRange;
-  onChange: (value: DateRange) => void;
-  style?: React.CSSProperties;
-};
-
-function DateRangeInputs({ value, onChange, style }: DateRangeInputsProps) {
-  const [start, end] = value;
-  const startString = formatInputDate(start);
-  const endString = formatInputDate(end);
-  const hasValue = Boolean(startString || endString);
-
-  function update(index: 0 | 1, next: string) {
-    const nextValue: DateRange = [value[0], value[1]];
-    nextValue[index] = parseInputDate(next);
-    onChange(nextValue);
-  }
-
-  function clear() {
-    onChange([null, null]);
-  }
-
-  return (
-    <Stack gap={4} style={style}>
-      <Group justify="space-between" align="center">
-        <Text size="xs" fw={600} c="dimmed">
-          Periode
-        </Text>
-        {hasValue && (
-          <Button variant="subtle" size="compact-xs" onClick={clear}>
-            Effacer
-          </Button>
-        )}
-      </Group>
-      <Flex gap="xs" wrap="wrap" align="center">
-        <TextInput
-          type="date"
-          value={startString}
-          onChange={(event) => update(0, event.currentTarget.value)}
-          size="sm"
-          aria-label="Date de début"
-          style={{ flex: "1 1 150px" }}
-        />
-        <Text size="sm" c="dimmed">
-          -
-        </Text>
-        <TextInput
-          type="date"
-          value={endString}
-          onChange={(event) => update(1, event.currentTarget.value)}
-          size="sm"
-          aria-label="Date de fin"
-          style={{ flex: "1 1 150px" }}
-        />
-      </Flex>
-    </Stack>
-  );
-}
-
 /** ---------------- Component ---------------- **/
 function PublicCatalogue({
   colorScheme,
@@ -449,6 +401,10 @@ function PublicCatalogue({
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const detailAbort = useRef<AbortController | null>(null);
+  const [enrollValues, setEnrollValues] = useState<EnrollmentFormValues>(() => ({ ...enrollmentInitialValues }));
+  const [enrollSubmitting, setEnrollSubmitting] = useState(false);
+  const [enrollError, setEnrollError] = useState<string | null>(null);
+  const [enrollSuccess, setEnrollSuccess] = useState<string | null>(null);
   const [adminModalOpened, { open: openAdminModal, close: closeAdminModal }] = useDisclosure(false);
   const [adminLogin, setAdminLogin] = useState("");
   const [adminBusy, setAdminBusy] = useState(false);
@@ -464,8 +420,6 @@ function PublicCatalogue({
       }) as React.CSSProperties,
     [rowPx]
   );
-  const isDark = colorScheme === "dark";
-
   useEffect(() => () => detailAbort.current?.abort(), []);
 
   const startFromIso = range[0] ? toRangeIso(range[0], "start") : undefined;
@@ -558,17 +512,19 @@ function PublicCatalogue({
   const showOverlay = loading && apiItems.length > 0;
   const showSkeletonRows = loading && apiItems.length === 0 && !error;
   const emptyState = !loading && !error && pageItems.length === 0;
+  const startDateInputValue = formatInputDate(range[0]);
+  const endDateInputValue = formatInputDate(range[1]);
 
   const activeFilterCount =
     (audience ? 1 : 0) + (mode ? 1 : 0) + (range[0] || range[1] ? 1 : 0) + (searchDebounced ? 1 : 0);
   const filtersLabel = activeFilterCount
     ? `${activeFilterCount} filtre${activeFilterCount > 1 ? "s" : ""} actifs`
     : "Aucun filtre actif";
+  const rowTooltipLabel = "Cliquez pour afficher le détail de la formation et démarrer l'inscription.";
   const rangeLabel =
     pageItems.length > 0 && totalItems > 0
       ? `${startIndex + 1}-${Math.min(totalItems, startIndex + pageItems.length)} sur ${totalItems}`
       : "0 formation";
-  const themeTooltip = isDark ? "Passer en mode clair" : "Passer en mode sombre";
 
   const focusSearchInput = () => {
     searchInputRef.current?.focus();
@@ -624,6 +580,29 @@ function PublicCatalogue({
     ],
   ]);
 
+  const resetEnrollmentState = () => {
+    setEnrollValues({ ...enrollmentInitialValues });
+    setEnrollError(null);
+    setEnrollSuccess(null);
+    setEnrollSubmitting(false);
+  };
+  const handleStartRangeChange = (value: string) => {
+    const next = parseInputDate(value);
+    setRange(([, end]) => [next, end]);
+  };
+
+  const handleEndRangeChange = (value: string) => {
+    const next = parseInputDate(value);
+    setRange(([start]) => [start, next]);
+  };
+
+  const handleEnrollChange = (field: keyof EnrollmentFormValues) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    const nextValue = event.currentTarget.value;
+    setEnrollValues((prev) => ({ ...prev, [field]: nextValue }));
+    setEnrollError(null);
+    setEnrollSuccess(null);
+  };
+
   function toggleSort(next: SortKey) {
     if (sortBy !== next) {
       setSortBy(next);
@@ -649,6 +628,7 @@ function PublicCatalogue({
     detailAbort.current?.abort();
     detailAbort.current = null;
     setDetailLoading(false);
+    resetEnrollmentState();
   }
 
   async function openDetail(id: number) {
@@ -656,6 +636,7 @@ function PublicCatalogue({
     setDetailError(null);
     setDetailLoading(true);
     openDrawer();
+    resetEnrollmentState();
 
     detailAbort.current?.abort();
     const controller = new AbortController();
@@ -677,6 +658,80 @@ function PublicCatalogue({
       if (detailAbort.current === controller) {
         detailAbort.current = null;
       }
+    }
+  }
+
+  async function handleEnrollSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!detail) {
+      return;
+    }
+
+    const firstName = enrollValues.firstName.trim();
+    const lastName = enrollValues.lastName.trim();
+    const email = enrollValues.email.trim();
+    const companyName = enrollValues.companyName.trim();
+
+    if (!firstName) {
+      setEnrollError("Veuillez renseigner un prénom.");
+      setEnrollSuccess(null);
+      return;
+    }
+    if (!lastName) {
+      setEnrollError("Veuillez renseigner un nom.");
+      setEnrollSuccess(null);
+      return;
+    }
+    if (!email || !email.includes("@")) {
+      setEnrollError("Veuillez fournir une adresse email valide.");
+      setEnrollSuccess(null);
+      return;
+    }
+
+    setEnrollSubmitting(true);
+    setEnrollError(null);
+    setEnrollSuccess(null);
+
+    try {
+      const response = await fetch(`/_api/public/sessions/${detail.id}/enroll`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          email,
+          companyName: companyName || null,
+        }),
+      });
+
+      if (!response.ok) {
+        const message =
+          (await extractErrorMessage(response)) ??
+          (response.status === 409
+            ? "Il n'y a plus de places disponibles pour cette session."
+            : "Impossible d'enregistrer l'inscription.");
+        setEnrollError(message);
+        return;
+      }
+
+      const data: EnrollmentResponse = await response.json();
+      setEnrollSuccess(data.alreadyEnrolled ? "Vous étiez déjà inscrit à cette session." : "Inscription enregistrée !");
+      setEnrollValues({ ...enrollmentInitialValues });
+      setDetail((prev) => {
+        if (!prev || prev.id !== data.sessionId) {
+          return prev;
+        }
+        const updatedSeatsTaken = Math.max(0, prev.seatsTotal - data.seatsLeft);
+        return { ...prev, seatsLeft: data.seatsLeft, seatsTaken: updatedSeatsTaken };
+      });
+      setApiItems((items) =>
+        items.map((item) => (item.id === data.sessionId ? { ...item, seatsLeft: data.seatsLeft } : item))
+      );
+    } catch (err) {
+      setEnrollError((err as Error)?.message ?? "Impossible d'enregistrer l'inscription.");
+    } finally {
+      setEnrollSubmitting(false);
     }
   }
 
@@ -704,9 +759,19 @@ function PublicCatalogue({
     );
   }
 
-  const filterItemStyle: React.CSSProperties = {
-    flex: "1 1 220px",
-    minWidth: rem(220),
+  const filterPrimaryColumnStyle: React.CSSProperties = {
+    width: "100%",
+    minWidth: rem(240),
+  };
+  const filterDateColumnStyle: React.CSSProperties = {
+    width: "100%",
+    minWidth: rem(170),
+  };
+  const filtersGridStyle: React.CSSProperties = {
+    display: "grid",
+    gap: rem(12),
+    gridTemplateColumns: "minmax(240px, 1fr) minmax(170px, 0.6fr) minmax(300px, 1.2fr)",
+    alignItems: "end",
   };
   const handleAdminButtonClick = () => {
     setAdminError(null);
@@ -775,26 +840,21 @@ function PublicCatalogue({
   return (
     <AppShell header={{ height: 64 }} padding="md">
       <AppShell.Header>
-        <Group h="100%" px="lg" justify="space-between" gap="md" wrap="wrap">
-          <Title order={3}>Formations - Catalogue public</Title>
-          <Group gap="xs" wrap="wrap">
-            <Tooltip label="Ouvrir l'interface admin">
-              <ActionIcon variant="subtle" size="lg" aria-label="Admin" onClick={handleAdminButtonClick}>
-                <IconSettings size={18} />
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip label={themeTooltip}>
-              <ActionIcon
-                variant="subtle"
-                aria-label={themeTooltip}
-                onClick={onToggleColorScheme}
-                size="lg"
-              >
-                {isDark ? <IconSun size={18} /> : <IconMoon size={18} />}
-              </ActionIcon>
-            </Tooltip>
-          </Group>
-        </Group>
+        <AppHeader
+          title="WeChooz - Catalogue de formations"
+          subtitle="Consultez les sessions ouvertes à l'inscription."
+          colorScheme={colorScheme}
+          onToggleColorScheme={onToggleColorScheme}
+          action={{
+            label: "Administration",
+            icon: "settings",
+            onClick: handleAdminButtonClick,
+            variant: "light",
+            hideLabel: true,
+            ariaLabel: "Accéder à l'administration",
+            tooltip: "Ouvrir l'espace d'administration",
+          }}
+        />
       </AppShell.Header>
 
       <AppShell.Main>
@@ -802,7 +862,7 @@ function PublicCatalogue({
           <Paper withBorder radius="lg" shadow="sm" p="lg">
             <Stack gap="md">
               <Stack gap={0}>
-                <Title order={4}>Catalogue public</Title>
+                <Title order={4}>Cliquez sur une session pour consulter le détail ou vous inscrire.</Title>
                 <Text size="sm" c="dimmed">
                   {filtersLabel}
                 </Text>
@@ -810,91 +870,106 @@ function PublicCatalogue({
 
               <Divider />
 
-              <Stack gap="sm">
-                <Flex gap="sm" wrap="wrap" align="flex-end">
-                  <Stack gap={4} style={filterItemStyle}>
-                    <Text size="xs" fw={600} c="dimmed">
-                      Public cible
-                    </Text>
-                    <SegmentedControl
-                      size="sm"
-                      fullWidth
-                      aria-label="Filtrer par public"
-                      value={audience ?? "all"}
-                      onChange={(value) => setAudience(value === "all" ? null : value)}
-                      data={audienceOptions}
-                    />
-                  </Stack>
-
-                  <Stack gap={4} style={filterItemStyle}>
-                    <Text size="xs" fw={600} c="dimmed">
-                      Modalité
-                    </Text>
-                    <SegmentedControl
-                      size="sm"
-                      fullWidth
-                      aria-label="Filtrer par modalité"
-                      value={mode ?? "all"}
-                      onChange={(value) => setMode(value === "all" ? null : value)}
-                      data={modeOptions}
-                    />
-                  </Stack>
-
-                  <DateRangeInputs value={range} onChange={setRange} style={filterItemStyle} />
-
-                  <TextInput
-                    ref={searchInputRef}
-                    id="searchBox"
-                    label="Recherche par titre"
-                    placeholder="Ex. : Gestion financière"
-                    value={search}
-                    onChange={(event) => setSearch(event.currentTarget.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape" && search) {
-                        event.preventDefault();
-                        setSearch("");
-                      }
-                    }}
+              <Box style={filtersGridStyle}>
+                <Stack gap={4} style={filterPrimaryColumnStyle}>
+                  <Text size="xs" fw={600} c="dimmed">
+                    Public cible
+                  </Text>
+                  <SegmentedControl
                     size="sm"
-                    leftSection={<IconSearch size={14} />}
-                    rightSection={
-                      search ? (
-                        <Tooltip label="Effacer">
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            radius="xl"
-                            aria-label="Effacer la recherche"
-                            onClick={() => setSearch("")}
-                          >
-                            <IconX size={14} />
-                          </ActionIcon>
-                        </Tooltip>
-                      ) : (
-                        <Kbd visibleFrom="sm">Ctrl K</Kbd>
-                      )
-                    }
-                    rightSectionWidth={search ? 36 : 64}
-                    style={filterItemStyle}
+                    fullWidth
+                    aria-label="Filtrer par public"
+                    value={audience ?? "all"}
+                    onChange={(value) => setAudience(value === "all" ? null : value)}
+                    data={audienceOptions}
                   />
+                </Stack>
 
-                  <Group gap="xs" style={{ flex: "0 0 auto" }}>
-                    <Button variant="outline" onClick={clearFilters}>
-                      Reinitialiser
-                    </Button>
-                    <Tooltip label="Actualiser les donnees">
-                      <ActionIcon
-                        variant="light"
-                        aria-label="Actualiser les donnees"
-                        onClick={triggerRefresh}
-                        disabled={loading}
-                      >
-                        <IconRefresh size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                  </Group>
-                </Flex>
-              </Stack>
+                <Stack gap={4} style={filterDateColumnStyle}>
+                  <Text size="xs" fw={600} c="dimmed">
+                    Date de début
+                  </Text>
+                  <TextInput
+                    type="date"
+                    size="sm"
+                    aria-label="Date de début"
+                    value={startDateInputValue}
+                    onChange={(event) => handleStartRangeChange(event.currentTarget.value)}
+                  />
+                </Stack>
+
+                <TextInput
+                  ref={searchInputRef}
+                  id="searchBox"
+                  label="Recherche par titre"
+                  placeholder="Ex. : Gestion financière"
+                  value={search}
+                  onChange={(event) => setSearch(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && search) {
+                      event.preventDefault();
+                      setSearch("");
+                    }
+                  }}
+                  size="sm"
+                  leftSection={<IconSearch size={14} />}
+                  rightSection={
+                    search ? (
+                      <Tooltip label="Effacer">
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          radius="xl"
+                          aria-label="Effacer la recherche"
+                          onClick={() => setSearch("")}
+                        >
+                          <IconX size={14} />
+                        </ActionIcon>
+                      </Tooltip>
+                    ) : (
+                      <Kbd visibleFrom="sm">Ctrl K</Kbd>
+                    )
+                  }
+                  rightSectionWidth={search ? 36 : 64}
+                  style={{ width: "100%" }}
+                />
+
+                <Stack gap={4} style={filterPrimaryColumnStyle}>
+                  <Text size="xs" fw={600} c="dimmed">
+                    Modalité
+                  </Text>
+                  <SegmentedControl
+                    size="sm"
+                    fullWidth
+                    aria-label="Filtrer par modalité"
+                    value={mode ?? "all"}
+                    onChange={(value) => setMode(value === "all" ? null : value)}
+                    data={modeOptions}
+                  />
+                </Stack>
+
+                <Stack gap={4} style={filterDateColumnStyle}>
+                  <Text size="xs" fw={600} c="dimmed">
+                    Date de fin
+                  </Text>
+                  <TextInput
+                    type="date"
+                    size="sm"
+                    aria-label="Date de fin"
+                    value={endDateInputValue}
+                    onChange={(event) => handleEndRangeChange(event.currentTarget.value)}
+                  />
+                </Stack>
+
+                <Group gap="xs" align="center">
+                  <Button onClick={triggerRefresh} disabled={loading}>
+                    Valider
+                  </Button>
+                  <Button variant="outline" onClick={clearFilters}>
+                    Reinitialiser
+                  </Button>
+                </Group>
+              </Box>
 
               <Divider />
 
@@ -919,10 +994,12 @@ function PublicCatalogue({
                   ) : emptyState ? (
                     <Center py="xl">
                       <Stack gap="xs" align="center">
-                        <Text c="dimmed">Aucune formation ne correspond aux criteres.</Text>
-                        <Button variant="subtle" onClick={clearFilters}>
-                          Reinitialiser les filtres
-                        </Button>
+                        <Text c="dimmed">Aucune formation ne correspond aux critères.</Text>
+                        <Tooltip label="Réinitialiser tous les filtres actifs" withArrow openDelay={200}>
+                          <Button variant="subtle" onClick={clearFilters}>
+                            Réinitialiser les filtres
+                          </Button>
+                        </Tooltip>
                       </Stack>
                     </Center>
                   ) : (
@@ -984,43 +1061,48 @@ function PublicCatalogue({
                                   </Table.Tr>
                                 ))
                               : pageItems.map((item) => (
-                                  <Table.Tr
+                                  <Tooltip.Floating
                                     key={item.id}
-                                    onClick={() => openDetail(item.id)}
-                                    style={{ cursor: "pointer", minHeight: "var(--table-tr-height)" }}
+                                    label={rowTooltipLabel}
+                                    withinPortal
                                   >
-                                    <Table.Td>{dateFormatter.format(new Date(item.startDate))}</Table.Td>
-                                    <Table.Td>
-                                      <Stack gap={2}>
-                                        <Text fw={600}>{item.title}</Text>
-                                        {item.shortDescription && (
-                                          <Text size="sm" c="dimmed" lineClamp={2}>
-                                            {item.shortDescription}
-                                          </Text>
-                                        )}
-                                      </Stack>
-                                    </Table.Td>
-                                    <Table.Td>
-                                      <Badge variant="light" color="blue">
-                                        {formatAudience(item.audience)}
-                                      </Badge>
-                                    </Table.Td>
-                                    <Table.Td>
-                                      <Badge
-                                        variant="light"
-                                        color={item.deliveryMode === "presentiel" ? "grape" : "cyan"}
-                                      >
-                                        {formatMode(item.deliveryMode)}
-                                      </Badge>
-                                    </Table.Td>
-                                    <Table.Td style={{ textAlign: "right" }}>{item.durationHours} h</Table.Td>
-                                    <Table.Td style={{ textAlign: "right" }}>
-                                      <Badge variant="light" color={seatColor(item.seatsLeft)}>
-                                        {seatLabel(item.seatsLeft)}
-                                      </Badge>
-                                    </Table.Td>
-                                    <Table.Td>{item.trainerName ?? "-"}</Table.Td>
-                                  </Table.Tr>
+                                    <Table.Tr
+                                      onClick={() => openDetail(item.id)}
+                                      style={{ cursor: "pointer", minHeight: "var(--table-tr-height)" }}
+                                    >
+                                      <Table.Td>{dateFormatter.format(new Date(item.startDate))}</Table.Td>
+                                      <Table.Td>
+                                        <Stack gap={2}>
+                                          <Text fw={600}>{item.title}</Text>
+                                          {item.shortDescription && (
+                                            <Text size="sm" c="dimmed" lineClamp={2}>
+                                              {item.shortDescription}
+                                            </Text>
+                                          )}
+                                        </Stack>
+                                      </Table.Td>
+                                      <Table.Td>
+                                        <Badge variant="light" color="blue">
+                                          {formatAudience(item.audience)}
+                                        </Badge>
+                                      </Table.Td>
+                                      <Table.Td>
+                                        <Badge
+                                          variant="light"
+                                          color={item.deliveryMode === "presentiel" ? "grape" : "cyan"}
+                                        >
+                                          {formatMode(item.deliveryMode)}
+                                        </Badge>
+                                      </Table.Td>
+                                      <Table.Td style={{ textAlign: "right" }}>{item.durationHours} h</Table.Td>
+                                      <Table.Td style={{ textAlign: "right" }}>
+                                        <Badge variant="light" color={seatColor(item.seatsLeft)}>
+                                          {seatLabel(item.seatsLeft)}
+                                        </Badge>
+                                      </Table.Td>
+                                      <Table.Td>{item.trainerName ?? "-"}</Table.Td>
+                                    </Table.Tr>
+                                  </Tooltip.Floating>
                                 ))}
                           </Table.Tbody>
                         </Table>
@@ -1109,14 +1191,14 @@ function PublicCatalogue({
                 <MetaRow label="Début" value={dateFormatter.format(new Date(detail.startDate))} />
                 <MetaRow
                   label="Places"
-                  value={`${detail.seatsTaken}/${detail.seatsTotal} occupees - ${seatLabel(detail.seatsLeft)}`}
+                  value={`${detail.seatsTaken}/${detail.seatsTotal} occupées - ${seatLabel(detail.seatsLeft)}`}
                 />
                 <MetaRow
                   label="Formateur"
                   value={
                     detail.trainerFirstName || detail.trainerLastName
                       ? `${detail.trainerFirstName ?? ""} ${detail.trainerLastName ?? ""}`.trim()
-                      : "Non renseigne"
+                      : "Non renseigné"
                   }
                 />
                 {detail.trainerEmail && (
@@ -1124,6 +1206,72 @@ function PublicCatalogue({
                     {detail.trainerEmail}
                   </Text>
                 )}
+
+                <Divider />
+
+                <Paper withBorder radius="md" p="md" component="form" onSubmit={handleEnrollSubmit}>
+                  <Box pos="relative">
+                    <LoadingOverlay visible={enrollSubmitting} zIndex={5} />
+                    <Stack gap="sm">
+                      <Stack gap={2}>
+                        <Text fw={600}>Inscription</Text>
+                        <Text size="sm" c="dimmed">
+                          Renseignez vos informations pour réserver votre place. Toutes les inscriptions sont
+                          confirmées par e-mail.
+                        </Text>
+                      </Stack>
+
+                      {enrollSuccess && (
+                        <Alert color="teal" radius="md">
+                          {enrollSuccess}
+                        </Alert>
+                      )}
+                      {enrollError && (
+                        <Alert color="red" radius="md">
+                          {enrollError}
+                        </Alert>
+                      )}
+
+                      <TextInput
+                        label="Prénom"
+                        placeholder="Votre prénom"
+                        value={enrollValues.firstName}
+                        onChange={handleEnrollChange("firstName")}
+                        disabled={enrollSubmitting}
+                        required
+                      />
+                      <TextInput
+                        label="Nom"
+                        placeholder="Votre nom"
+                        value={enrollValues.lastName}
+                        onChange={handleEnrollChange("lastName")}
+                        disabled={enrollSubmitting}
+                        required
+                      />
+                      <TextInput
+                        label="Email"
+                        placeholder="vous@example.com"
+                        value={enrollValues.email}
+                        onChange={handleEnrollChange("email")}
+                        disabled={enrollSubmitting}
+                        required
+                      />
+                      <TextInput
+                        label="Organisation"
+                        placeholder="Structure ou collectivité (optionnel)"
+                        value={enrollValues.companyName}
+                        onChange={handleEnrollChange("companyName")}
+                        disabled={enrollSubmitting}
+                      />
+
+                      <Group justify="flex-end">
+                        <Button type="submit" disabled={enrollSubmitting} loading={enrollSubmitting}>
+                          S'inscrire
+                        </Button>
+                      </Group>
+                    </Stack>
+                  </Box>
+                </Paper>
               </Stack>
             )}
           </Box>
@@ -1131,7 +1279,7 @@ function PublicCatalogue({
         <Modal
           opened={adminModalOpened}
           onClose={handleAdminModalClose}
-          title="Acces administration"
+          title="Accès administration"
           centered
         >
           <form onSubmit={handleAdminLogin}>
@@ -1152,7 +1300,7 @@ function PublicCatalogue({
                 label="Mot de passe"
                 value="Non requis pour ce test"
                 disabled
-                description="Champ grise volontairement."
+                description="Champ grisé volontairement."
               />
               {adminError && (
                 <Alert color="red">
@@ -1164,7 +1312,7 @@ function PublicCatalogue({
                   Annuler
                 </Button>
                 <Button type="submit" loading={adminBusy}>
-                  Acceder a l'admin
+                  Accéder à l'admin
                 </Button>
               </Group>
             </Stack>
@@ -1207,7 +1355,4 @@ if (rootElement) {
     </React.StrictMode>
   );
 }
-
-
-
 

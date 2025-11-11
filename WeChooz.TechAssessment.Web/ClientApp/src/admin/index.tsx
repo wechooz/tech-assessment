@@ -4,7 +4,6 @@ import "@mantine/core/styles.css";
 import {
   MantineProvider,
   AppShell,
-  Tabs,
   Container,
   Group,
   Button,
@@ -25,8 +24,14 @@ import {
   Divider,
   ActionIcon,
   Tooltip,
+  NavLink,
+  ThemeIcon,
+  Box,
+  useMantineTheme,
 } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
+import type { MantineTheme, MantineThemeOverride } from "@mantine/core";
+import { useDisclosure, useLocalStorage } from "@mantine/hooks";
+import AppHeader, { ThemeColorScheme } from "../shared/AppHeader";
 
 type IconProps = React.ComponentPropsWithoutRef<"svg"> & { size?: number };
 
@@ -69,6 +74,143 @@ const IconTrash = (props: IconProps) => (
     <path d="M10 6V4h4v2" />
   </SvgIcon>
 );
+
+const IconBooks = (props: IconProps) => (
+  <SvgIcon {...props}>
+    <path d="M7 4h4v16H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" />
+    <path d="M13 4h4a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-4Z" />
+    <path d="M7 8h4" />
+    <path d="M13 8h4" />
+  </SvgIcon>
+);
+
+const IconCalendar = (props: IconProps) => (
+  <SvgIcon {...props}>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M8 3v4" />
+    <path d="M16 3v4" />
+    <path d="M3 11h18" />
+  </SvgIcon>
+);
+
+const IconUsers = (props: IconProps) => (
+  <SvgIcon {...props}>
+    <circle cx="9" cy="8" r="3" />
+    <circle cx="17" cy="9" r="2" />
+    <path d="M4 19a5 5 0 0 1 10 0" />
+    <path d="M14 19a4 4 0 0 1 6 0" />
+  </SvgIcon>
+);
+
+const adminTheme: MantineThemeOverride = {
+  fontFamily: "Inter, 'Segoe UI', sans-serif",
+  headings: { fontFamily: "Inter, 'Segoe UI', sans-serif" },
+  primaryColor: "indigo",
+  primaryShade: { light: 6, dark: 4 },
+  defaultRadius: "md",
+  components: {
+    Paper: {
+      defaultProps: {
+        withBorder: true,
+        shadow: "sm",
+        p: "lg",
+      },
+    },
+    Button: {
+      defaultProps: {
+        radius: "md",
+      },
+    },
+    Table: {
+      defaultProps: {
+        highlightOnHover: true,
+        striped: "odd",
+        withColumnBorders: true,
+        verticalSpacing: "sm",
+        horizontalSpacing: "md",
+      },
+      styles: (theme: MantineTheme) => ({
+        table: {
+          borderCollapse: "separate",
+          borderSpacing: 0,
+        },
+        thead: {
+          backgroundColor: theme.colors.gray[0],
+        },
+        th: {
+          fontSize: theme.fontSizes.xs,
+          textTransform: "uppercase",
+          letterSpacing: 0.4,
+          fontWeight: 600,
+          color: theme.colors.gray[7],
+          padding: `${theme.spacing.sm} ${theme.spacing.lg}`,
+        },
+        td: {
+          padding: `${theme.spacing.sm} ${theme.spacing.lg}`,
+          fontSize: theme.fontSizes.sm,
+        },
+        tr: {
+          transition: "background-color 120ms ease",
+        },
+      }),
+    },
+  },
+};
+
+type AdminSection = "courses" | "sessions" | "trainers";
+
+type AdminSectionDefinition = {
+  value: AdminSection;
+  label: string;
+  description: string;
+  color: string;
+  icon: React.ComponentType<IconProps>;
+};
+
+const adminSections: AdminSectionDefinition[] = [
+  {
+    value: "courses",
+    label: "Cours",
+    description: "Catalogue et audiences",
+    color: "indigo",
+    icon: IconBooks,
+  },
+  {
+    value: "sessions",
+    label: "Sessions",
+    description: "Planification",
+    color: "teal",
+    icon: IconCalendar,
+  },
+  {
+    value: "trainers",
+    label: "Formateurs",
+    description: "Intervenants",
+    color: "violet",
+    icon: IconUsers,
+  },
+];
+
+const AdminDataTable: React.FC<{ minWidth?: number; children: React.ReactNode }> = ({
+  minWidth = 720,
+  children,
+}) => {
+  const theme = useMantineTheme();
+
+  return (
+    <Box
+      mt="sm"
+      style={{
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colorScheme === "dark" ? theme.colors.dark[6] : theme.white,
+        padding: `${theme.spacing.sm} ${theme.spacing.md}`,
+        overflow: "hidden",
+      }}
+    >
+      <Table.ScrollContainer minWidth={minWidth}>{children}</Table.ScrollContainer>
+    </Box>
+  );
+};
 
 type ApiMessage = { message?: string };
 type Feedback = { type: "success" | "error"; text: string } | null;
@@ -159,22 +301,22 @@ const useAdminApi = () => {
 };
 
 const audienceOptions = [
-  { value: "elu", label: "Elus" },
-  { value: "president", label: "Presidents" },
+  { value: "elu", label: "Élus" },
+  { value: "president", label: "Présidents" },
 ];
 
 const modeOptions = [
-  { value: "presentiel", label: "Presentiel" },
+  { value: "presentiel", label: "Présentiel" },
   { value: "distance", label: "Distanciel" },
 ];
 
 const audienceMeta: Record<string, { label: string; color: string }> = {
-  elu: { label: "Elus", color: "grape" },
-  president: { label: "Presidents", color: "indigo" },
+  elu: { label: "Élus", color: "grape" },
+  president: { label: "Présidents", color: "indigo" },
 };
 
 const modeMeta: Record<string, { label: string; color: string }> = {
-  presentiel: { label: "Presentiel", color: "cyan" },
+  presentiel: { label: "Présentiel", color: "cyan" },
   distance: { label: "Distanciel", color: "teal" },
 };
 
@@ -242,6 +384,16 @@ async function api<T>(input: RequestInfo, init: RequestInit = {}): Promise<T> {
 
 const AdminApp = () => {
   const [requireLogin, setRequireLogin] = React.useState(false);
+  const [colorScheme, setColorScheme] = useLocalStorage<ThemeColorScheme>({
+    key: "wchz-color-scheme",
+    defaultValue: "light",
+    getInitialValueInEffect: true,
+  });
+  const toggleColorScheme = React.useCallback(
+    () => setColorScheme((current) => (current === "dark" ? "light" : "dark")),
+    [setColorScheme]
+  );
+  const [activeSection, setActiveSection] = React.useState<AdminSection>("courses");
 
   const notifyAuthFailure = React.useCallback(() => setRequireLogin(true), []);
 
@@ -253,54 +405,104 @@ const AdminApp = () => {
     [notifyAuthFailure, requireLogin]
   );
 
+  const currentSection = React.useMemo(
+    () => adminSections.find((section) => section.value === activeSection),
+    [activeSection]
+  );
+
+  const renderSection = React.useCallback(() => {
+    switch (activeSection) {
+      case "courses":
+        return <CoursesTab />;
+      case "sessions":
+        return <SessionsTab />;
+      case "trainers":
+        return <TrainersTab />;
+      default:
+        return null;
+    }
+  }, [activeSection]);
+
   return (
     <AdminAuthContext.Provider value={contextValue}>
-      <MantineProvider defaultColorScheme="light">
-        <AppShell padding="lg">
+      <MantineProvider theme={adminTheme} defaultColorScheme={colorScheme} forceColorScheme={colorScheme}>
+        <AppShell padding="lg" header={{ height: 64 }} navbar={{ width: 280, breakpoint: "sm" }}>
+          <AppShell.Header>
+            <AppHeader
+                title="Pilotage des formations"
+                subtitle={
+                  currentSection
+                    ? `Console d'administration - Section active : ${currentSection.label}`
+                    : "Console d'administration - Supervision du catalogue, des sessions et des intervenants."
+                }
+                colorScheme={colorScheme}
+                onToggleColorScheme={toggleColorScheme}
+              action={{
+                label: "Retour au site public",
+                icon: "back",
+                onClick: () => (window.location.href = "/"),
+                variant: "light",
+                hideLabel: true,
+                ariaLabel: "Revenir au catalogue public",
+                tooltip: "Revenir au catalogue public",
+              }}
+            />
+          </AppShell.Header>
+
+          <AppShell.Navbar p="md">
+            <Stack gap="md">
+              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
+                Navigation
+              </Text>
+              <Stack gap="xs">
+                {adminSections.map((section) => {
+                  const Icon = section.icon;
+                  const active = section.value === activeSection;
+                  return (
+                    <NavLink
+                      key={section.value}
+                      label={section.label}
+                      description={section.description}
+                      active={active}
+                      leftSection={
+                        <ThemeIcon
+                          color={section.color}
+                          variant={active ? "filled" : "light"}
+                          radius="md"
+                          size="lg"
+                        >
+                          <Icon size={16} />
+                        </ThemeIcon>
+                      }
+                      onClick={() => setActiveSection(section.value)}
+                    />
+                  );
+                })}
+              </Stack>
+            </Stack>
+          </AppShell.Navbar>
+
           <AppShell.Main>
-            <Container size="xl">
-              <Title order={2} mb="lg">
-                Console d'administration
-              </Title>
+            <Container size="xl" py="lg">
               {requireLogin ? (
-                <Paper withBorder p="xl" radius="md" shadow="sm">
+                <Paper radius="lg" p="xl">
                   <Stack gap="md">
                     <Stack gap={4}>
                       <Title order={4}>Authentification requise</Title>
                       <Text size="sm" c="dimmed">
-                        Veuillez utiliser l'icône <strong>Paramètres</strong> située sur la page d'accueil,
-                        puis saisir l'identifiant <strong>formation</strong> ou <strong>sales</strong> pour ouvrir l'interface.
+                        Depuis le front-office, ouvrez le panneau Paramètres et connectez-vous avec l'identifiant{" "}
+                        <strong>formation</strong> ou <strong>sales</strong>.
                       </Text>
                     </Stack>
                     <Group>
-                      <Button
-                        variant="light"
-                        onClick={() => {
-                          window.location.href = "/";
-                        }}
-                      >
-                        Retourner vers l'accueil
+                      <Button variant="light" onClick={() => (window.location.href = "/")}>
+                        Retourner vers le site
                       </Button>
                     </Group>
                   </Stack>
                 </Paper>
               ) : (
-                <Tabs defaultValue="courses" keepMounted={false}>
-                  <Tabs.List mb="md">
-                    <Tabs.Tab value="courses">Cours</Tabs.Tab>
-                    <Tabs.Tab value="sessions">Sessions</Tabs.Tab>
-                    <Tabs.Tab value="trainers">Formateurs</Tabs.Tab>
-                  </Tabs.List>
-                  <Tabs.Panel value="courses">
-                    <CoursesTab />
-                  </Tabs.Panel>
-                  <Tabs.Panel value="sessions">
-                    <SessionsTab />
-                  </Tabs.Panel>
-                  <Tabs.Panel value="trainers">
-                    <TrainersTab />
-                  </Tabs.Panel>
-                </Tabs>
+                renderSection()
               )}
             </Container>
           </AppShell.Main>
@@ -309,7 +511,6 @@ const AdminApp = () => {
     </AdminAuthContext.Provider>
   );
 };
-
 const CoursesTab: React.FC = () => {
   const [courses, setCourses] = React.useState<CourseAdminListItem[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -424,7 +625,7 @@ const CoursesTab: React.FC = () => {
           method: "PUT",
           body: JSON.stringify(payload),
         });
-        setFeedback({ type: "success", text: "Cours mis a jour." });
+        setFeedback({ type: "success", text: "Cours mis à jour." });
       } else {
         await callApi("/_api/admin/courses", {
           method: "POST",
@@ -453,7 +654,7 @@ const CoursesTab: React.FC = () => {
     setDeleteBusy(true);
     try {
       await callApi(`/_api/admin/courses/${deleteTarget.id}`, { method: "DELETE" });
-      setFeedback({ type: "success", text: "Cours supprime." });
+      setFeedback({ type: "success", text: "Cours supprimé." });
       await loadCourses();
     } catch (error) {
       setFeedback({ type: "error", text: (error as Error).message });
@@ -499,28 +700,32 @@ const CoursesTab: React.FC = () => {
   return (
     <>
       <Stack gap="lg">
-        <Stack gap={4}>
-          <Title order={4}>Catalogue des cours</Title>
-          <Text size="sm" c="dimmed">
-            Créez ou mettez à jour les contenus disponibles pour les équipes formation et sales.
-          </Text>
-        </Stack>
+        <Paper radius="md" shadow="sm" p="lg">
+          <Stack gap="lg">
+            <Stack gap={4}>
+              <Title order={4}>Catalogue des cours</Title>
+              <Text size="sm" c="dimmed">
+                Créez ou mettez à jour les contenus disponibles pour les équipes formation et sales.
+              </Text>
+            </Stack>
 
-        <SimpleGrid cols={{ base: 1, sm: 3 }}>
-          {summaryItems.map((item) => (
-            <Paper key={item.label} withBorder radius="md" shadow="xs" p="md">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                {item.label}
-              </Text>
-              <Text fz={26} fw={700}>
-                {item.value}
-              </Text>
-              <Text size="xs" c="dimmed">
-                {item.description}
-              </Text>
-            </Paper>
-          ))}
-        </SimpleGrid>
+            <SimpleGrid cols={{ base: 1, sm: 3 }}>
+              {summaryItems.map((item) => (
+                <Paper key={item.label} withBorder radius="md" shadow="xs" p="md">
+                  <Text size="xs" c="dimmed" fw={600} tt="uppercase">
+                    {item.label}
+                  </Text>
+                  <Text fz={26} fw={700}>
+                    {item.value}
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    {item.description}
+                  </Text>
+                </Paper>
+              ))}
+            </SimpleGrid>
+          </Stack>
+        </Paper>
 
         {feedback && (
           <Alert color={feedback.type === "error" ? "red" : "green"}>{feedback.text}</Alert>
@@ -540,43 +745,52 @@ const CoursesTab: React.FC = () => {
             </Button>
           </Group>
 
-          <Table.ScrollContainer minWidth={720}>
-            <Table highlightOnHover verticalSpacing="sm">
-              <thead>
-                <tr>
-                  <th>Titre</th>
-                  <th>Audience</th>
-                  <th>Mode</th>
-                  <th style={{ width: 120 }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+          <AdminDataTable minWidth={720}>
+            <Table
+              miw={720}
+              striped="odd"
+              highlightOnHover
+              withColumnBorders
+              withRowBorders
+              horizontalSpacing="md"
+              verticalSpacing="sm"
+              stickyHeader
+            >
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Titre</Table.Th>
+                  <Table.Th>Audience</Table.Th>
+                  <Table.Th>Mode</Table.Th>
+                  <Table.Th style={{ width: 140 }}>Actions</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {courses.length === 0 && (
-                  <tr>
-                    <td colSpan={4}>
+                  <Table.Tr>
+                    <Table.Td colSpan={4}>
                       <Text c="dimmed">Aucun cours pour le moment.</Text>
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 )}
                 {courses.map((course) => {
                   const audience = getAudienceMeta(course.audience);
                   const mode = getModeMeta(course.deliveryMode);
                   return (
-                    <tr key={course.id}>
-                      <td>
+                    <Table.Tr key={course.id}>
+                      <Table.Td>
                         <Text fw={600}>{course.title}</Text>
-                      </td>
-                      <td>
+                      </Table.Td>
+                      <Table.Td>
                         <Badge variant="light" color={audience.color}>
                           {audience.label}
                         </Badge>
-                      </td>
-                      <td>
+                      </Table.Td>
+                      <Table.Td>
                         <Badge variant="light" color={mode.color}>
                           {mode.label}
                         </Badge>
-                      </td>
-                      <td>
+                      </Table.Td>
+                      <Table.Td>
                         <Group gap="xs" justify="flex-start">
                           <Tooltip label="Modifier">
                             <ActionIcon
@@ -599,13 +813,13 @@ const CoursesTab: React.FC = () => {
                             </ActionIcon>
                           </Tooltip>
                         </Group>
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   );
                 })}
-              </tbody>
+              </Table.Tbody>
             </Table>
-          </Table.ScrollContainer>
+          </AdminDataTable>
         </Paper>
       </Stack>
 
@@ -783,7 +997,7 @@ const TrainersTab: React.FC = () => {
           method: "PUT",
           body: JSON.stringify(payload),
         });
-        setFeedback({ type: "success", text: "Formateur mis a jour." });
+        setFeedback({ type: "success", text: "Formateur mis à jour." });
       } else {
         await callApi("/_api/admin/trainers", {
           method: "POST",
@@ -811,7 +1025,7 @@ const TrainersTab: React.FC = () => {
     setDeleteBusy(true);
     try {
       await callApi(`/_api/admin/trainers/${deleteTarget.id}`, { method: "DELETE" });
-      setFeedback({ type: "success", text: "Formateur supprime." });
+      setFeedback({ type: "success", text: "Formateur supprimé." });
       await loadTrainers();
     } catch (error) {
       setFeedback({ type: "error", text: (error as Error).message });
@@ -848,7 +1062,7 @@ const TrainersTab: React.FC = () => {
       {
         label: "Initiales uniques",
         value: new Set(trainers.map((trainer) => trainer.lastName?.[0]?.toUpperCase() ?? "")).size.toString(),
-        description: "Diversite des profils",
+        description: "Diversité des profils",
       },
     ],
     [trainers]
@@ -857,28 +1071,33 @@ const TrainersTab: React.FC = () => {
   return (
     <>
       <Stack gap="lg">
-        <Stack gap={4}>
-          <Title order={4}>Formateurs</Title>
-          <Text size="sm" c="dimmed">
-            Maintenez la liste des intervenants et leurs coordonnées de contact.
-          </Text>
-        </Stack>
+        <Paper radius="md" shadow="sm" p="lg">
+          <Stack gap="lg">
+            <Stack gap={4}>
+              <Title order={4}>Formateurs</Title>
+              <Text size="sm" c="dimmed">
+                Maintenez la liste des intervenants et leurs coordonnées de contact.
+              </Text>
+            </Stack>
 
-        <SimpleGrid cols={{ base: 1, sm: 3 }}>
-          {summaryItems.map((item) => (
-            <Paper key={item.label} withBorder radius="md" shadow="xs" p="md">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                {item.label}
-              </Text>
-              <Text fz={26} fw={700}>
-                {item.value}
-              </Text>
-              <Text size="xs" c="dimmed">
-                {item.description}
-              </Text>
-            </Paper>
-          ))}
-        </SimpleGrid>
+            <SimpleGrid cols={{ base: 1, sm: 3 }}>
+              {summaryItems.map((item) => (
+                <Paper key={item.label} withBorder radius="md" shadow="xs" p="md">
+                  <Text size="xs" c="dimmed" fw={600} tt="uppercase">
+                    {item.label}
+                  </Text>
+                  <Text fz={26} fw={700}>
+                    {item.value}
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    {item.description}
+                  </Text>
+                </Paper>
+              ))}
+            </SimpleGrid>
+          </Stack>
+        </Paper>
+
 
         {feedback && (
           <Alert color={feedback.type === "error" ? "red" : "green"}>{feedback.text}</Alert>
@@ -888,7 +1107,7 @@ const TrainersTab: React.FC = () => {
           <LoadingOverlay visible={loading} />
           <Group justify="space-between" mb="md">
             <div>
-              <Text fw={600}>Equipe intervenante</Text>
+              <Text fw={600}>Équipe intervenante</Text>
               <Text size="xs" c="dimmed">
                 {trainers.length} profils
               </Text>
@@ -898,34 +1117,44 @@ const TrainersTab: React.FC = () => {
             </Button>
           </Group>
 
-          <Table.ScrollContainer minWidth={600}>
-            <Table highlightOnHover verticalSpacing="sm">
-              <thead>
-                <tr>
-                  <th>Identite</th>
-                  <th>Email</th>
-                  <th style={{ width: 120 }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+
+          <AdminDataTable minWidth={600}>
+            <Table
+              miw={600}
+              striped="odd"
+              highlightOnHover
+              withColumnBorders
+              withRowBorders
+              horizontalSpacing="md"
+              verticalSpacing="sm"
+              stickyHeader
+            >
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Identité</Table.Th>
+                  <Table.Th>Email</Table.Th>
+                  <Table.Th style={{ width: 140 }}>Actions</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {trainers.length === 0 && (
-                  <tr>
-                    <td colSpan={3}>
+                  <Table.Tr>
+                    <Table.Td colSpan={3}>
                       <Text c="dimmed">Aucun formateur enregistré.</Text>
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 )}
                 {trainers.map((trainer) => (
-                  <tr key={trainer.id}>
-                    <td>
+                  <Table.Tr key={trainer.id}>
+                    <Table.Td>
                       <Text fw={600}>
                         {trainer.firstName} {trainer.lastName}
                       </Text>
-                    </td>
-                    <td>
+                    </Table.Td>
+                    <Table.Td>
                       <Text size="sm">{trainer.email}</Text>
-                    </td>
-                    <td>
+                    </Table.Td>
+                    <Table.Td>
                       <Group gap="xs">
                         <Tooltip label="Modifier">
                           <ActionIcon
@@ -948,12 +1177,13 @@ const TrainersTab: React.FC = () => {
                           </ActionIcon>
                         </Tooltip>
                       </Group>
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 ))}
-              </tbody>
+              </Table.Tbody>
             </Table>
-          </Table.ScrollContainer>
+          </AdminDataTable>
+
         </Paper>
       </Stack>
 
@@ -1139,15 +1369,15 @@ const SessionsTab: React.FC = () => {
       return false;
     }
     if (form.durationHours <= 0) {
-      setFormError("La duree doit etre positive.");
+      setFormError("La durée doit être positive.");
       return false;
     }
     if (form.seatsTotal < 0) {
-      setFormError("Le nombre de places doit etre positif.");
+      setFormError("Le nombre de places doit être positif.");
       return false;
     }
     if (editing && (form.seatsTaken < 0 || form.seatsTaken > form.seatsTotal)) {
-      setFormError("Places reservees doit etre compris entre 0 et le total.");
+      setFormError("Les places réservées doivent être comprises entre 0 et le total.");
       return false;
     }
     setFormError(null);
@@ -1173,7 +1403,7 @@ const SessionsTab: React.FC = () => {
           method: "PUT",
           body: JSON.stringify(payload),
         });
-        setFeedback({ type: "success", text: "Session mise a jour." });
+        setFeedback({ type: "success", text: "Session mise à jour." });
       } else {
         await callApi("/_api/admin/sessions", {
           method: "POST",
@@ -1201,7 +1431,7 @@ const SessionsTab: React.FC = () => {
     setDeleteBusy(true);
     try {
       await callApi(`/_api/admin/sessions/${deleteTarget.id}`, { method: "DELETE" });
-      setFeedback({ type: "success", text: "Session supprimee." });
+      setFeedback({ type: "success", text: "Session supprimée." });
       await loadAll();
     } catch (error) {
       setFeedback({ type: "error", text: (error as Error).message });
@@ -1227,19 +1457,19 @@ const SessionsTab: React.FC = () => {
   const summaryItems = React.useMemo(
     () => [
       {
-        label: "Sessions planifiees",
+        label: "Sessions planifiées",
         value: sessions.length.toString(),
-        description: "Evenements a venir",
+        description: "Événements à venir",
       },
       {
         label: "Cours couverts",
         value: new Set(sessions.map((s) => s.courseId)).size.toString(),
-        description: "Themes differents",
+        description: "Thèmes différents",
       },
       {
-        label: "Formateurs impliques",
+        label: "Formateurs impliqués",
         value: new Set(sessions.map((s) => s.trainerId ?? "none")).size.toString(),
-        description: "Intervenants associes",
+        description: "Intervenants associés",
       },
     ],
     [sessions]
@@ -1247,28 +1477,33 @@ const SessionsTab: React.FC = () => {
   return (
     <>
       <Stack gap="lg">
-        <Stack gap={4}>
-          <Title order={4}>Sessions</Title>
-          <Text size="sm" c="dimmed">
-            Planifiez les prochaines sessions et ajustez les capacités.
-          </Text>
-        </Stack>
+        <Paper radius="md" shadow="sm" p="lg">
+          <Stack gap="lg">
+            <Stack gap={4}>
+              <Title order={4}>Sessions</Title>
+              <Text size="sm" c="dimmed">
+                Planifiez les prochaines sessions et ajustez les capacités.
+              </Text>
+            </Stack>
 
-        <SimpleGrid cols={{ base: 1, sm: 3 }}>
-          {summaryItems.map((item) => (
-            <Paper key={item.label} withBorder radius="md" shadow="xs" p="md">
-              <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-                {item.label}
-              </Text>
-              <Text fz={26} fw={700}>
-                {item.value}
-              </Text>
-              <Text size="xs" c="dimmed">
-                {item.description}
-              </Text>
-            </Paper>
-          ))}
-        </SimpleGrid>
+            <SimpleGrid cols={{ base: 1, sm: 3 }}>
+              {summaryItems.map((item) => (
+                <Paper key={item.label} withBorder radius="md" shadow="xs" p="md">
+                  <Text size="xs" c="dimmed" fw={600} tt="uppercase">
+                    {item.label}
+                  </Text>
+                  <Text fz={26} fw={700}>
+                    {item.value}
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    {item.description}
+                  </Text>
+                </Paper>
+              ))}
+            </SimpleGrid>
+          </Stack>
+        </Paper>
+
 
         {feedback && (
           <Alert color={feedback.type === "error" ? "red" : "green"}>{feedback.text}</Alert>
@@ -1288,47 +1523,57 @@ const SessionsTab: React.FC = () => {
             </Button>
           </Group>
 
-          <Table.ScrollContainer minWidth={760}>
-            <Table highlightOnHover verticalSpacing="sm">
-              <thead>
-                <tr>
-                  <th>Cours</th>
-                  <th>Formateur</th>
-                  <th>Debut</th>
-                  <th>Mode</th>
-                  <th>Places</th>
-                  <th style={{ width: 120 }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+
+          <AdminDataTable minWidth={760}>
+            <Table
+              miw={760}
+              striped="odd"
+              highlightOnHover
+              withColumnBorders
+              withRowBorders
+              horizontalSpacing="md"
+              verticalSpacing="sm"
+              stickyHeader
+            >
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Cours</Table.Th>
+                  <Table.Th>Formateur</Table.Th>
+                  <Table.Th>Début</Table.Th>
+                  <Table.Th>Mode</Table.Th>
+                  <Table.Th>Places</Table.Th>
+                  <Table.Th style={{ width: 140 }}>Actions</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {sessions.length === 0 && (
-                  <tr>
-                    <td colSpan={6}>
+                  <Table.Tr>
+                    <Table.Td colSpan={6}>
                       <Text c="dimmed">Aucune session programmée.</Text>
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 )}
                 {sessions.map((session) => {
                   const mode = getModeMeta(session.deliveryMode);
                   const seatsLeft = session.seatsTotal - session.seatsTaken;
                   const seatColor = seatsLeft <= 0 ? "red" : seatsLeft <= 3 ? "orange" : "green";
                   return (
-                    <tr key={session.id}>
-                      <td>
+                    <Table.Tr key={session.id}>
+                      <Table.Td>
                         <Text fw={600}>{session.courseTitle}</Text>
-                      </td>
-                      <td>
-                        <Text size="sm">{session.trainerName ?? "Non assigne"}</Text>
-                      </td>
-                      <td>
+                      </Table.Td>
+                      <Table.Td>
+                        <Text size="sm">{session.trainerName ?? "Non assigné"}</Text>
+                      </Table.Td>
+                      <Table.Td>
                         <Text size="sm">{formatDateTime(session.startDate)}</Text>
-                      </td>
-                      <td>
+                      </Table.Td>
+                      <Table.Td>
                         <Badge variant="light" color={mode.color}>
                           {mode.label}
                         </Badge>
-                      </td>
-                      <td>
+                      </Table.Td>
+                      <Table.Td>
                         <Stack gap={2}>
                           <Text size="sm">
                             {session.seatsTaken}/{session.seatsTotal}
@@ -1337,8 +1582,8 @@ const SessionsTab: React.FC = () => {
                             {seatsLeft} libres
                           </Badge>
                         </Stack>
-                      </td>
-                      <td>
+                      </Table.Td>
+                      <Table.Td>
                         <Group gap="xs">
                           <Tooltip label="Modifier">
                             <ActionIcon
@@ -1361,13 +1606,14 @@ const SessionsTab: React.FC = () => {
                             </ActionIcon>
                           </Tooltip>
                         </Group>
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   );
                 })}
-              </tbody>
+              </Table.Tbody>
             </Table>
-          </Table.ScrollContainer>
+          </AdminDataTable>
+
         </Paper>
       </Stack>
 
@@ -1402,7 +1648,7 @@ const SessionsTab: React.FC = () => {
           <SimpleGrid cols={{ base: 1, sm: 2 }}>
             <TextInput
               type="datetime-local"
-              label="Date de debut"
+              label="Date de début"
               value={form.startDate}
               onChange={(event) => setForm((prev) => ({ ...prev, startDate: event.currentTarget.value }))}
               required
@@ -1417,7 +1663,7 @@ const SessionsTab: React.FC = () => {
           </SimpleGrid>
           <SimpleGrid cols={{ base: 1, sm: 3 }}>
             <NumberInput
-              label="Duree (heures)"
+              label="Durée (heures)"
               min={1}
               value={form.durationHours}
               onChange={(value) =>
@@ -1439,7 +1685,7 @@ const SessionsTab: React.FC = () => {
               }
             />
             <NumberInput
-              label="Places reservees"
+              label="Places réservées"
               min={0}
               value={form.seatsTaken}
               disabled={!editing}
@@ -1489,12 +1735,6 @@ if (rootElement) {
   const root = ReactDOM.createRoot(rootElement);
   root.render(<AdminApp />);
 }
-
-
-
-
-
-
 
 
 

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.Data.SqlClient;
 using Vite.AspNetCore;
 using WeChooz.TechAssessment.Web.Admin;
+using WeChooz.TechAssessment.Web.Endpoints;
 using WeChooz.TechAssessment.Web.Public;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -147,6 +148,7 @@ if (app.Environment.IsDevelopment())
     app.UseViteDevelopmentServer(true);
 }
 
+app.MapPublicEnrollmentEndpoints();
 app.MapPublicSessionsEndpoints();
 app.MapAdminEndpoints();
 
