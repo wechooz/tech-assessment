@@ -6,6 +6,26 @@
 # dotenv files
 .env
 
+# Mandatory repo ignores
+bin/
+obj/
+*.user
+*.rsuser
+*.suo
+*.cache
+*.vsp
+*.coverage
+.vs/
+node_modules/
+dist/
+build/
+*.Publish.xml.user
+*.publishsettings
+*.publish.xml
+*.dacpac
+*.mdf
+*.ldf
+
 # User-specific files
 *.rsuser
 *.suo
