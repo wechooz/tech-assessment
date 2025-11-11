@@ -41,8 +41,8 @@ ORDER BY Title;
     public async Task<CourseAdminDetail> CreateAsync(CourseWriteModel course, CancellationToken cancellationToken)
     {
         const string insertSql = """
-INSERT INTO dbo.[Course] (Title, ShortDescription, LongDescriptionMarkdown, LongDescriptionHtml, Audience, DeliveryMode)
-VALUES (@Title, @ShortDescription, @LongDescriptionMarkdown, @LongDescriptionHtml, @Audience, @DeliveryMode);
+INSERT INTO dbo.[Course] (Title, ShortDescription, LongDescriptionMarkdown, LongDescriptionHtml, Audience, DeliveryMode, DurationDays, MaxCapacity, DefaultTrainerId)
+VALUES (@Title, @ShortDescription, @LongDescriptionMarkdown, @LongDescriptionHtml, @Audience, @DeliveryMode, @DurationDays, @MaxCapacity, @DefaultTrainerId);
 SELECT CAST(SCOPE_IDENTITY() AS int);
 """;
 
@@ -54,7 +54,10 @@ SELECT CAST(SCOPE_IDENTITY() AS int);
             course.LongDescriptionMarkdown,
             course.LongDescriptionHtml,
             course.Audience,
-            course.DeliveryMode
+            course.DeliveryMode,
+            course.DurationDays,
+            course.MaxCapacity,
+            course.DefaultTrainerId
         }));
 
         var created = await GetDetailAsync(newId, cancellationToken);
@@ -70,7 +73,10 @@ SET Title = @Title,
     LongDescriptionMarkdown = @LongDescriptionMarkdown,
     LongDescriptionHtml = @LongDescriptionHtml,
     Audience = @Audience,
-    DeliveryMode = @DeliveryMode
+    DeliveryMode = @DeliveryMode,
+    DurationDays = @DurationDays,
+    MaxCapacity = @MaxCapacity,
+    DefaultTrainerId = @DefaultTrainerId
 WHERE Id = @Id;
 """;
 
@@ -83,7 +89,10 @@ WHERE Id = @Id;
             course.LongDescriptionMarkdown,
             course.LongDescriptionHtml,
             course.Audience,
-            course.DeliveryMode
+            course.DeliveryMode,
+            course.DurationDays,
+            course.MaxCapacity,
+            course.DefaultTrainerId
         }));
 
         if (affected == 0)

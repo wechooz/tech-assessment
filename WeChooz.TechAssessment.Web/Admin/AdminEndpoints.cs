@@ -57,7 +57,7 @@ internal static class AdminEndpoints
             })
             .RequireAuthorization("Formation");
 
-        admin.MapPost("/courses", async (ICourseRepository courseRepository, CourseCreateDto dto, CancellationToken ct) =>
+        admin.MapPost("/courses", async (ICourseRepository courseRepository, ITrainerRepository trainerRepository, CourseCreateDto dto, CancellationToken ct) =>
             {
                 if (!Guards.TryNotNullOrWhiteSpace(dto.Title, "Veuillez renseigner un titre.", out var title, out var error))
                 {
@@ -72,6 +72,21 @@ internal static class AdminEndpoints
                 if (!FilterValidator.TryNormalizeMode(dto.DeliveryMode, out var normalizedMode, out error, required: true))
                 {
                     return ErrorMapper.Problem(DomainErrors.Validation(error!));
+                }
+
+                if (dto.DurationDays is int durationDays && !Guards.TryGreaterThan(durationDays, 0, "Veuillez indiquer une durée en jours strictement positive.", out error))
+                {
+                    return ErrorMapper.Problem(DomainErrors.Validation(error!));
+                }
+
+                if (dto.MaxCapacity is int maxCapacity && !Guards.TryNonNegative(maxCapacity, "Veuillez renseigner une capacité maximale supérieure ou égale à 0.", out error))
+                {
+                    return ErrorMapper.Problem(DomainErrors.Validation(error!));
+                }
+
+                if (dto.DefaultTrainerId is int defaultTrainerId && !await trainerRepository.ExistsAsync(defaultTrainerId, ct))
+                {
+                    return ErrorMapper.Problem(DomainErrors.NotFound("Le formateur par défaut spécifié n'existe pas."));
                 }
 
                 var (markdown, html) = CourseContentFormatter.Normalize(dto.LongDescriptionMarkdown, dto.LongDescriptionHtml);
@@ -81,13 +96,16 @@ internal static class AdminEndpoints
                     markdown,
                     html,
                     normalizedAudience!,
-                    normalizedMode!), ct);
+                    normalizedMode!,
+                    dto.DurationDays,
+                    dto.MaxCapacity,
+                    dto.DefaultTrainerId), ct);
 
                 return Results.Created($"{RoutePrefixes.Admin}/courses/{created.Id}", created);
             })
             .RequireAuthorization("Formation");
 
-        admin.MapPut("/courses/{id:int}", async (ICourseRepository courseRepository, int id, CourseUpdateDto dto, CancellationToken ct) =>
+        admin.MapPut("/courses/{id:int}", async (ICourseRepository courseRepository, ITrainerRepository trainerRepository, int id, CourseUpdateDto dto, CancellationToken ct) =>
             {
                 if (!Guards.TryNotNullOrWhiteSpace(dto.Title, "Veuillez renseigner un titre.", out var title, out var error))
                 {
@@ -104,6 +122,21 @@ internal static class AdminEndpoints
                     return ErrorMapper.Problem(DomainErrors.Validation(error!));
                 }
 
+                if (dto.DurationDays is int durationDays && !Guards.TryGreaterThan(durationDays, 0, "Veuillez indiquer une durée en jours strictement positive.", out error))
+                {
+                    return ErrorMapper.Problem(DomainErrors.Validation(error!));
+                }
+
+                if (dto.MaxCapacity is int maxCapacity && !Guards.TryNonNegative(maxCapacity, "Veuillez renseigner une capacité maximale supérieure ou égale à 0.", out error))
+                {
+                    return ErrorMapper.Problem(DomainErrors.Validation(error!));
+                }
+
+                if (dto.DefaultTrainerId is int defaultTrainerId && !await trainerRepository.ExistsAsync(defaultTrainerId, ct))
+                {
+                    return ErrorMapper.Problem(DomainErrors.NotFound("Le formateur par défaut spécifié n'existe pas."));
+                }
+
                 var (markdown, html) = CourseContentFormatter.Normalize(dto.LongDescriptionMarkdown, dto.LongDescriptionHtml);
                 var updated = await courseRepository.UpdateAsync(id, new CourseWriteModel(
                     title,
@@ -111,7 +144,10 @@ internal static class AdminEndpoints
                     markdown,
                     html,
                     normalizedAudience!,
-                    normalizedMode!), ct);
+                    normalizedMode!,
+                    dto.DurationDays,
+                    dto.MaxCapacity,
+                    dto.DefaultTrainerId), ct);
 
                 return updated is null
                     ? ErrorMapper.Problem(DomainErrors.NotFound("Cours introuvable."))
@@ -248,33 +284,45 @@ internal static class AdminEndpoints
                     return ErrorMapper.Problem(DomainErrors.Validation(error!));
                 }
 
-                if (!Guards.TryGreaterThan(dto.DurationHours, 0, "Veuillez indiquer une durée strictement positive.", out error))
-                {
-                    return ErrorMapper.Problem(DomainErrors.Validation(error!));
-                }
-
-                if (!Guards.TryNonNegative(dto.SeatsTotal, "Veuillez indiquer un nombre de places totales supérieur ou égal à 0.", out error))
-                {
-                    return ErrorMapper.Problem(DomainErrors.Validation(error!));
-                }
-
-                if (!await courseRepository.ExistsAsync(dto.CourseId, ct))
+                var course = await courseRepository.GetDetailAsync(dto.CourseId, ct);
+                if (course is null)
                 {
                     return ErrorMapper.Problem(DomainErrors.NotFound("Le cours spécifié n'existe pas."));
                 }
 
-                if (dto.TrainerId is int trainerId && !await trainerRepository.ExistsAsync(trainerId, ct))
+                var durationFromCourse = course.DurationDays.HasValue
+                    ? course.DurationDays.Value * TrainingDefaults.HoursPerDay
+                    : (int?)null;
+                var durationHours = dto.DurationHours ?? durationFromCourse ?? TrainingDefaults.DefaultSessionDurationHours;
+                if (!Guards.TryGreaterThan(durationHours, 0, "Veuillez indiquer une durée strictement positive.", out error))
+                {
+                    return ErrorMapper.Problem(DomainErrors.Validation(error!));
+                }
+
+                var seatsTotal = dto.SeatsTotal ?? course.MaxCapacity;
+                if (seatsTotal is null)
+                {
+                    return ErrorMapper.Problem(DomainErrors.Validation("Veuillez indiquer un nombre de places totales ou définir une capacité sur le cours."));
+                }
+
+                if (!Guards.TryNonNegative(seatsTotal.Value, "Veuillez indiquer un nombre de places totales supérieur ou égal à 0.", out error))
+                {
+                    return ErrorMapper.Problem(DomainErrors.Validation(error!));
+                }
+
+                var trainerId = dto.TrainerId ?? course.DefaultTrainerId;
+                if (trainerId is int resolvedTrainerId && !await trainerRepository.ExistsAsync(resolvedTrainerId, ct))
                 {
                     return ErrorMapper.Problem(DomainErrors.NotFound("Le formateur spécifié n'existe pas."));
                 }
 
                 var model = new SessionWriteModel(
                     dto.CourseId,
-                    dto.TrainerId,
+                    trainerId,
                     dto.StartDate,
-                    dto.DurationHours,
+                    durationHours,
                     normalizedMode!,
-                    dto.SeatsTotal,
+                    seatsTotal.Value,
                     0);
 
                 var created = await sessionRepository.CreateAdminSessionAsync(model, ct);

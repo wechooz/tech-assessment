@@ -4,6 +4,17 @@ SET XACT_ABORT ON;
 BEGIN TRY
     BEGIN TRAN;
 
+    IF OBJECT_ID(N'[dbo].[Trainer]', N'U') IS NULL
+    BEGIN
+        CREATE TABLE [dbo].[Trainer]
+        (
+            [Id] INT IDENTITY(1, 1) NOT NULL CONSTRAINT [PK_Trainer] PRIMARY KEY,
+            [FirstName] NVARCHAR(100) NOT NULL,
+            [LastName] NVARCHAR(100) NOT NULL,
+            [Email] NVARCHAR(256) NOT NULL CONSTRAINT [UQ_Trainer_Email] UNIQUE
+        );
+    END;
+
     IF OBJECT_ID(N'[dbo].[Course]', N'U') IS NULL
     BEGIN
         CREATE TABLE [dbo].[Course]
@@ -15,18 +26,11 @@ BEGIN TRY
             [LongDescriptionHtml] NVARCHAR(MAX) NULL,
             [Audience] NVARCHAR(32) NOT NULL,
             [DeliveryMode] NVARCHAR(32) NOT NULL,
-            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_Course_CreatedAt] DEFAULT SYSUTCDATETIME()
-        );
-    END;
-
-    IF OBJECT_ID(N'[dbo].[Trainer]', N'U') IS NULL
-    BEGIN
-        CREATE TABLE [dbo].[Trainer]
-        (
-            [Id] INT IDENTITY(1, 1) NOT NULL CONSTRAINT [PK_Trainer] PRIMARY KEY,
-            [FirstName] NVARCHAR(100) NOT NULL,
-            [LastName] NVARCHAR(100) NOT NULL,
-            [Email] NVARCHAR(256) NOT NULL CONSTRAINT [UQ_Trainer_Email] UNIQUE
+            [DurationDays] INT NULL,
+            [MaxCapacity] INT NULL,
+            [DefaultTrainerId] INT NULL,
+            [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_Course_CreatedAt] DEFAULT SYSUTCDATETIME(),
+            CONSTRAINT [FK_Course_DefaultTrainer] FOREIGN KEY ([DefaultTrainerId]) REFERENCES [dbo].[Trainer] ([Id])
         );
     END;
 
@@ -135,14 +139,14 @@ Une journée complète pour couvrir les responsabilités clés et les leviers d'
 
 - Diagnostic des obligations locales
 - Ateliers pratiques en sous-groupes
-- Plan d''action immédiat', N'<p>Une journée complète pour couvrir les responsabilités clés et les leviers d''action.</p>', N'elu', N'presentiel'),
+- Plan d''action immédiat', N'<p>Une journée complète pour couvrir les responsabilités clés et les leviers d''action.</p>', N'elu', N'presentiel', 2, 18, N'amelie.guillot@wechooz.fr'),
     (N'Leadership Présidentiel', N'Outiller les présidents pour animer leurs équipes.', N'## Leadership Présidentiel
 
 Focus sur la communication stratégique et la prise de décision collective avec des cas pratiques et un plan d''actions.
 
 1. Comprendre les attentes des équipes
 2. Structurer des messages clairs
-3. Piloter la dynamique collective', N'<p>Focus sur la communication stratégique et la prise de décision collective.</p>', N'president', N'distance'),
+3. Piloter la dynamique collective', N'<p>Focus sur la communication stratégique et la prise de décision collective.</p>', N'president', N'distance', 3, 20, N'louis.morel@wechooz.fr'),
     (N'Mobilisation Citoyenne', N'Créer du lien avec les habitants et partenaires.', N'## Mobilisation Citoyenne
 
 Méthodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.
@@ -150,7 +154,7 @@ Méthodes pratiques pour organiser des rencontres hybrides et mesurer leur impac
 > Chaque module s''appuie sur des retours d''expérience terrain.
 
 - Gabarits d''engagement
-- Outils de suivi de participation', N'<p>Méthodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.</p>', N'elu', N'distance'),
+- Outils de suivi de participation', N'<p>Méthodes pratiques pour organiser des rencontres hybrides et mesurer leur impact.</p>', N'elu', N'distance', 2, 24, N'nora.petit@wechooz.fr'),
     (N'Concertation Territoriale Moderne', N'Mettre en place une concertation efficace avec les territoires.', N'## Concertation Territoriale Moderne
 
 Ateliers immersifs pour structurer les réunions publiques et aligner les messages locaux.
@@ -158,26 +162,36 @@ Ateliers immersifs pour structurer les réunions publiques et aligner les messag
 ### Objectifs
 - Clarifier le cadre de concertation
 - Partager une grille de lecture commune
-- Formaliser les prochaines étapes', N'<p>Ateliers immersifs pour structurer les réunions publiques et aligner les messages locaux.</p>', N'elu', N'presentiel'),
+- Formaliser les prochaines étapes', N'<p>Ateliers immersifs pour structurer les réunions publiques et aligner les messages locaux.</p>', N'elu', N'presentiel', 1, 16, N'nora.petit@wechooz.fr'),
     (N'Pilotage Stratégique du CSE', N'Structurer une feuille de route pérenne pour le CSE.', N'## Pilotage Stratégique du CSE
 
 Outils concrets pour suivre les indicateurs et prioriser les chantiers collectifs.
 
 - Analyse des risques sociaux
 - Tableaux de bord collaboratifs
-- Calendrier de dialogue social', N'<p>Outils concrets pour suivre les indicateurs et prioriser les chantiers collectifs.</p>', N'president', N'distance'),
+- Calendrier de dialogue social', N'<p>Outils concrets pour suivre les indicateurs et prioriser les chantiers collectifs.</p>', N'president', N'distance', 2, 15, N'ismael.bernard@wechooz.fr'),
     (N'Communication de Crise Sociale', N'Adopter les bons réflexes face aux situations sensibles.', N'## Communication de Crise Sociale
 
 Simulations de crise et plans de communication multicanal.
 
 - Exercices filmés
 - Argumentaires prêts à l''emploi
-- Kit de réponse rapide', N'<p>Simulations de crise et plans de communication multicanal.</p>', N'president', N'presentiel')
-) AS source ([Title], [ShortDescription], [LongDescriptionMarkdown], [LongDescriptionHtml], [Audience], [DeliveryMode])
+- Kit de réponse rapide', N'<p>Simulations de crise et plans de communication multicanal.</p>', N'president', N'presentiel', 2, 12, N'amelie.guillot@wechooz.fr')
+) AS source ([Title], [ShortDescription], [LongDescriptionMarkdown], [LongDescriptionHtml], [Audience], [DeliveryMode], [DurationDays], [MaxCapacity], [DefaultTrainerEmail])
     ON target.[Title] = source.[Title]
 WHEN NOT MATCHED THEN
-    INSERT ([Title], [ShortDescription], [LongDescriptionMarkdown], [LongDescriptionHtml], [Audience], [DeliveryMode])
-    VALUES (source.[Title], source.[ShortDescription], source.[LongDescriptionMarkdown], source.[LongDescriptionHtml], source.[Audience], source.[DeliveryMode]);
+    INSERT ([Title], [ShortDescription], [LongDescriptionMarkdown], [LongDescriptionHtml], [Audience], [DeliveryMode], [DurationDays], [MaxCapacity], [DefaultTrainerId])
+    VALUES (
+        source.[Title],
+        source.[ShortDescription],
+        source.[LongDescriptionMarkdown],
+        source.[LongDescriptionHtml],
+        source.[Audience],
+        source.[DeliveryMode],
+        source.[DurationDays],
+        source.[MaxCapacity],
+        (SELECT [Id] FROM [dbo].[Trainer] WHERE [Email] = source.[DefaultTrainerEmail])
+    );
 GO
 
 PRINT N'Insertion des sessions de démonstration...';

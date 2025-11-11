@@ -6,4 +6,7 @@ internal sealed record CourseWriteModel(
     string? LongDescriptionMarkdown,
     string? LongDescriptionHtml,
     string Audience,
-    string DeliveryMode);
+    string DeliveryMode,
+    int? DurationDays,
+    int? MaxCapacity,
+    int? DefaultTrainerId);

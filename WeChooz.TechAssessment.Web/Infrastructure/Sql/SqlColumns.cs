@@ -6,7 +6,7 @@ internal static class SqlColumns
     {
         public const string Table = "dbo.[Course]";
         public static string Basic(string alias = "c") => $"{alias}.Id, {alias}.Title, {alias}.Audience, {alias}.DeliveryMode";
-        public static string Detail(string alias = "c") => $"{alias}.Id, {alias}.Title, {alias}.ShortDescription, {alias}.LongDescriptionMarkdown, {alias}.LongDescriptionHtml, {alias}.Audience, {alias}.DeliveryMode";
+        public static string Detail(string alias = "c") => $"{alias}.Id, {alias}.Title, {alias}.ShortDescription, {alias}.LongDescriptionMarkdown, {alias}.LongDescriptionHtml, {alias}.Audience, {alias}.DeliveryMode, {alias}.DurationDays, {alias}.MaxCapacity, {alias}.DefaultTrainerId";
     }
 
     internal static class Trainer

@@ -7,6 +7,9 @@ CREATE TABLE [dbo].[Course]
     [LongDescriptionHtml] NVARCHAR(MAX) NULL,
     [Audience] NVARCHAR(32) NOT NULL,
     [DeliveryMode] NVARCHAR(32) NOT NULL,
+    [DurationDays] INT NULL,
+    [MaxCapacity] INT NULL,
+    [DefaultTrainerId] INT NULL CONSTRAINT [FK_Course_DefaultTrainer] REFERENCES [dbo].[Trainer] ([Id]),
     [CreatedAt] DATETIME2 NOT NULL CONSTRAINT [DF_Course_CreatedAt] DEFAULT SYSUTCDATETIME()
 );
 GO
