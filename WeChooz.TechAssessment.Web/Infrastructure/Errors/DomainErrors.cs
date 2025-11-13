@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Http;
-
 namespace WeChooz.TechAssessment.Web.Infrastructure.Errors;
 
 public static class DomainErrors
@@ -39,40 +37,20 @@ public abstract class DomainException : Exception
     public virtual IDictionary<string, object?> Extensions => new Dictionary<string, object?>();
 }
 
-public sealed class ConflictDomainException : DomainException
-{
-    public ConflictDomainException(string title, string detail)
-        : base(title, detail, StatusCodes.Status409Conflict)
-    {
-    }
-}
+public sealed class ConflictDomainException(string title, string detail) : DomainException(title, detail, StatusCodes.Status409Conflict) { }
 
-public sealed class NotFoundDomainException : DomainException
-{
-    public NotFoundDomainException(string detail)
-        : base("Ressource introuvable", detail, StatusCodes.Status404NotFound)
-    {
-    }
-}
+public sealed class NotFoundDomainException(string detail) : DomainException("Ressource introuvable", detail, StatusCodes.Status404NotFound) { }
 
-public sealed class ValidationFailedException : DomainException
+public sealed class ValidationFailedException(string detail, IReadOnlyDictionary<string, string[]>? errors = null) : DomainException("Validation échouée", detail, StatusCodes.Status422UnprocessableEntity)
 {
-    private readonly IReadOnlyDictionary<string, string[]> _errors;
-
-    public ValidationFailedException(string detail, IReadOnlyDictionary<string, string[]>? errors = null)
-        : base("Validation échouée", detail, StatusCodes.Status422UnprocessableEntity)
-    {
-        _errors = errors ?? new Dictionary<string, string[]>();
-    }
+    private readonly IReadOnlyDictionary<string, string[]> _errors = errors ?? new Dictionary<string, string[]>();
 
     public override IDictionary<string, object?> Extensions
     {
         get
         {
             if (_errors.Count == 0)
-            {
                 return base.Extensions;
-            }
 
             return new Dictionary<string, object?> { { "errors", _errors } };
         }

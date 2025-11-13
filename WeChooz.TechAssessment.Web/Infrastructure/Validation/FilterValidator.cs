@@ -1,7 +1,3 @@
-using System.Collections.Generic;
-using System;
-using WeChooz.TechAssessment.Web.Infrastructure.Constants;
-
 namespace WeChooz.TechAssessment.Web.Infrastructure.Validation;
 
 internal static class FilterValidator
@@ -12,9 +8,7 @@ internal static class FilterValidator
     public static bool TryNormalizeAudience(string? value, out string? normalized, out string? error, bool required = false)
     {
         if (!TryNormalizeOptional(value, AllowedAudiences, "Audience invalide. Veuillez choisir « elu » ou « president ».", out normalized, out error, required))
-        {
             return false;
-        }
 
         return true;
     }
@@ -22,9 +16,7 @@ internal static class FilterValidator
     public static bool TryNormalizeMode(string? value, out string? normalized, out string? error, bool required = false)
     {
         if (!TryNormalizeOptional(value, AllowedModes, "Modalité invalide. Veuillez choisir « presentiel » ou « distance ».", out normalized, out error, required))
-        {
             return false;
-        }
 
         return true;
     }
@@ -54,19 +46,13 @@ internal static class FilterValidator
         filters = default!;
 
         if (!TryNormalizeAudience(audience, out var normalizedAudience, out error))
-        {
             return false;
-        }
 
         if (!TryNormalizeMode(mode, out var normalizedMode, out error))
-        {
             return false;
-        }
 
         if (!TryValidateDateRange(startFrom, startTo, out error))
-        {
             return false;
-        }
 
         filters = new PublicSessionFilters(
             normalizedAudience,

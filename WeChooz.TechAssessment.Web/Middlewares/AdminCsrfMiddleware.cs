@@ -1,25 +1,16 @@
-using System;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Primitives;
 using WeChooz.TechAssessment.Web.Infrastructure.Constants;
 
 namespace WeChooz.TechAssessment.Web.Middlewares;
 
-internal sealed class AdminCsrfMiddleware
+internal sealed class AdminCsrfMiddleware(RequestDelegate next)
 {
-    private readonly RequestDelegate _next;
-
-    public AdminCsrfMiddleware(RequestDelegate next)
-    {
-        _next = next;
-    }
-
     public async Task InvokeAsync(HttpContext context)
     {
         if (!RequiresProtection(context) || HasValidAntiCsrfHeaders(context))
         {
-            await _next(context);
+            await next(context);
             return;
         }
 
@@ -39,9 +30,7 @@ internal sealed class AdminCsrfMiddleware
     private static bool RequiresProtection(HttpContext context)
     {
         if (!context.Request.Path.StartsWithSegments(RoutePrefixes.Admin, StringComparison.OrdinalIgnoreCase))
-        {
             return false;
-        }
 
         var method = context.Request.Method;
         return HttpMethods.IsPost(method)
@@ -53,9 +42,7 @@ internal sealed class AdminCsrfMiddleware
     private static bool HasValidAntiCsrfHeaders(HttpContext context)
     {
         if (HasRequestedWithHeader(context.Request.Headers))
-        {
             return true;
-        }
 
         return HasMatchingOriginOrReferer(context);
     }
@@ -63,16 +50,12 @@ internal sealed class AdminCsrfMiddleware
     private static bool HasRequestedWithHeader(IHeaderDictionary headers)
     {
         if (!headers.TryGetValue("X-Requested-With", out var requestedWith))
-        {
             return false;
-        }
 
         foreach (var value in requestedWith)
         {
             if (string.Equals(value, "XMLHttpRequest", StringComparison.OrdinalIgnoreCase))
-            {
                 return true;
-            }
         }
 
         return false;
@@ -82,20 +65,14 @@ internal sealed class AdminCsrfMiddleware
     {
         var host = context.Request.Host.Host;
         if (string.IsNullOrWhiteSpace(host))
-        {
             return false;
-        }
 
         var headers = context.Request.Headers;
         if (HeaderMatchesHost(headers.TryGetValue("Origin", out var origin) ? origin : StringValues.Empty, host))
-        {
             return true;
-        }
 
         if (HeaderMatchesHost(headers.TryGetValue("Referer", out var referer) ? referer : StringValues.Empty, host))
-        {
             return true;
-        }
 
         return false;
     }
@@ -105,16 +82,12 @@ internal sealed class AdminCsrfMiddleware
         foreach (var value in headerValues)
         {
             if (string.IsNullOrWhiteSpace(value))
-            {
                 continue;
-            }
 
             if (Uri.TryCreate(value, UriKind.Absolute, out var uri))
             {
                 if (string.Equals(uri.Host, expectedHost, StringComparison.OrdinalIgnoreCase))
-                {
                     return true;
-                }
             }
         }
 

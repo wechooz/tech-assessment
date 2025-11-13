@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using WeChooz.TechAssessment.Web.Admin.Dto;

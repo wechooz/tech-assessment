@@ -91,10 +91,9 @@ internal sealed class StubParticipantAdminService : IParticipantAdminService
         2,
         DateTime.UtcNow.AddDays(5),
         "Session test",
-        new List<ParticipantEnrollmentHistoryItem>
-        {
+        [
             new ParticipantEnrollmentHistoryItem(1, "Session test", DateTime.UtcNow.AddDays(5), "distance")
-        });
+        ]);
 
     public Task<IReadOnlyList<ParticipantAdminListItem>> ListAsync(CancellationToken cancellationToken)
     {
@@ -102,17 +101,12 @@ internal sealed class StubParticipantAdminService : IParticipantAdminService
         return Task.FromResult(participants);
     }
 
-    public Task<ParticipantAdminDetail?> GetDetailAsync(int id, CancellationToken cancellationToken)
-    {
-        return Task.FromResult(id == _detail.Id ? _detail : null);
-    }
+    public Task<ParticipantAdminDetail?> GetDetailAsync(int id, CancellationToken cancellationToken) => Task.FromResult(id == _detail.Id ? _detail : null);
 
     public Task<bool> UpdateNoteAsync(int id, string? note, CancellationToken cancellationToken)
     {
         if (id != _detail.Id)
-        {
             return Task.FromResult(false);
-        }
 
         _detail = _detail with { AdminNote = note, UpdatedAt = DateTime.UtcNow };
         return Task.FromResult(true);

@@ -1,6 +1,7 @@
-﻿namespace WeChooz.TechAssessment.Web.Authentication;
-
-public class PerformLoginRequest
+﻿namespace WeChooz.TechAssessment.Web.Authentication
 {
-    public required string Login { get; set; }
+    public class PerformLoginRequest
+    {
+        public required string Login { get; set; }
+    }
 }

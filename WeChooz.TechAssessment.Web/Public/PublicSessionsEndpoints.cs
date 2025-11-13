@@ -2,7 +2,6 @@ using WeChooz.TechAssessment.Web.Infrastructure.Constants;
 using WeChooz.TechAssessment.Web.Infrastructure.Errors;
 using WeChooz.TechAssessment.Web.Infrastructure.Repositories;
 using WeChooz.TechAssessment.Web.Infrastructure.Validation;
-using WeChooz.TechAssessment.Web.Public.Dto;
 
 namespace WeChooz.TechAssessment.Web.Public;
 
@@ -72,19 +71,13 @@ internal static class PublicSessionsEndpoints
                 CancellationToken ct) =>
             {
                 if (!FilterValidator.TryNormalizeAudience(audience, out var normalizedAudience, out var error))
-                {
                     return ErrorMapper.Problem(DomainErrors.Validation(error!));
-                }
 
                 if (!FilterValidator.TryNormalizeMode(mode, out var normalizedMode, out error))
-                {
                     return ErrorMapper.Problem(DomainErrors.Validation(error!));
-                }
 
                 if (!FilterValidator.TryValidateDateRange(startFrom, startTo, out error))
-                {
                     return ErrorMapper.Problem(DomainErrors.Validation(error!));
-                }
 
                 var rows = await sessionRepository.ListPublicSessionsAsync(normalizedAudience, normalizedMode, startFrom, startTo, ct);
                 return Results.Ok(rows);

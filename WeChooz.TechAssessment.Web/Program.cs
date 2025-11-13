@@ -20,26 +20,18 @@ using WeChooz.TechAssessment.Web.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add service defaults & Aspire client integrations.
-builder.AddServiceDefaults(); // already configures OTel + default health checks
+// Ajoute les services par défaut et les intégrations clientes Aspire.
+builder.AddServiceDefaults();
 
-var databaseConnectionString = builder.Configuration.GetConnectionString("Default")
-    ?? builder.Configuration["ConnectionStrings:Default"]
-    ?? builder.Configuration.GetConnectionString("formation")
-    ?? builder.Configuration["ConnectionStrings:formation"]
-    ?? throw new InvalidOperationException("Missing connection string 'Default' or 'formation'.");
+var sqlServerConnectionString = builder.Configuration.GetConnectionString("formation") ?? throw new InvalidOperationException("Connection string 'formation' not found.");
+var redisConnectionString = builder.Configuration.GetConnectionString("cache") ?? throw new InvalidOperationException("Connection string 'cache' not found.");
 
-var redisConnectionString = builder.Configuration["Redis:ConnectionString"]
-    ?? builder.Configuration.GetConnectionString("cache")
-    ?? builder.Configuration["ConnectionStrings:cache"]
-    ?? throw new InvalidOperationException("Missing configuration value 'Redis:ConnectionString' or connection string 'cache'.");
-
-builder.Services.Configure<DatabaseOptions>(options => options.ConnectionString = databaseConnectionString);
+builder.Services.Configure<DatabaseOptions>(options => options.ConnectionString = sqlServerConnectionString);
 builder.Services.Configure<RedisOptions>(options => options.ConnectionString = redisConnectionString);
 
-builder.Services.AddHealthChecks() // on COMPLÈTE les checks existants
-    .AddSqlServer(databaseConnectionString, name: "sql", tags: new[] { HealthTags.Ready })     // readiness SQL
-    .AddRedis(redisConnectionString, name: "redis", tags: new[] { HealthTags.Ready });    // readiness Redis
+builder.Services.AddHealthChecks()
+    .AddSqlServer(sqlServerConnectionString, name: "sql", tags: [HealthTags.Ready])     // contrôle de disponibilité SQL
+    .AddRedis(redisConnectionString, name: "redis", tags: [HealthTags.Ready]);    // contrôle de disponibilité Redis
 
 var defaultCulture = new CultureInfo("fr-FR");
 CultureInfo.DefaultThreadCurrentCulture = defaultCulture;
@@ -137,9 +129,7 @@ app.UseExceptionHandler(errorApp =>
 app.UseRequestLocalization(requestLocalizationOptions);
 
 if (!app.Environment.IsDevelopment())
-{
     app.UseHsts();
-}
 
 app.UseHttpsRedirection();
 
@@ -187,7 +177,7 @@ app.MapPublicSessionsEndpoints();
 app.UseMiddleware<AdminCsrfMiddleware>();
 app.MapAdminEndpoints();
 
-app.MapDefaultEndpoints();          // /health + /alive (en DEV uniquement)
+app.MapDefaultEndpoints();
 
 app.Run();
 

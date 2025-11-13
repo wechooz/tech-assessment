@@ -17,7 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="Ardalis.ApiEndpoints" Version="4.1.0" />
-    <PackageReference Include="Aspire.StackExchange.Redis.OutputCaching" Version="9.5.2" />
+    <PackageReference Include="Aspire.StackExchange.Redis.OutputCaching" Version="13.0.0" />
     <PackageReference Include="Dapper" Version="*" />
     <PackageReference Include="HtmlSanitizer" Version="*" />
     <PackageReference Include="Markdig" Version="*" />

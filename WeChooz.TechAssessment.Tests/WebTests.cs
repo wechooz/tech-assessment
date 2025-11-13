@@ -1,28 +1,25 @@
-namespace WeChooz.TechAssessment.Tests;
-
-public class WebTests
+namespace WeChooz.TechAssessment.Tests
 {
-    [Fact]
-    public async Task GetWebResourceRootReturnsOkStatusCode()
+    public class WebTests
     {
-        // Arrange
-        var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.WeChooz_TechAssessment_AppHost>();
-        appHost.Services.ConfigureHttpClientDefaults(clientBuilder =>
+        [Fact]
+        public async Task GetWebResourceRootReturnsOkStatusCode()
         {
-            clientBuilder.AddStandardResilienceHandler();
-        });
-        // To output logs to the xUnit.net ITestOutputHelper, consider adding a package from https://www.nuget.org/packages?q=xunit+logging
+            var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.WeChooz_TechAssessment_AppHost>();
+            appHost.Services.ConfigureHttpClientDefaults(clientBuilder =>
+            {
+                clientBuilder.AddStandardResilienceHandler();
+            });
 
-        await using var app = await appHost.BuildAsync();
-        var resourceNotificationService = app.Services.GetRequiredService<ResourceNotificationService>();
-        await app.StartAsync();
+            await using var app = await appHost.BuildAsync();
+            var resourceNotificationService = app.Services.GetRequiredService<ResourceNotificationService>();
+            await app.StartAsync();
 
-        // Act
-        var httpClient = app.CreateHttpClient("webfrontend");
-        await resourceNotificationService.WaitForResourceAsync("webfrontend", KnownResourceStates.Running).WaitAsync(TimeSpan.FromSeconds(30));
-        var response = await httpClient.GetAsync("/");
+            var httpClient = app.CreateHttpClient("webfrontend");
+            await resourceNotificationService.WaitForResourceAsync("webfrontend", KnownResourceStates.Running).WaitAsync(TimeSpan.FromSeconds(30));
+            var response = await httpClient.GetAsync("/");
 
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
     }
 }

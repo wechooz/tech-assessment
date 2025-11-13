@@ -9,11 +9,9 @@ public class PublicSessionFilterValidatorTests
     [Fact]
     public void TryNormalize_ReturnsCanonicalValues_ForValidInputs()
     {
-        // Arrange
         var startFrom = new DateTime(2025, 01, 01);
         var startTo = new DateTime(2025, 02, 01);
 
-        // Act
         var ok = FilterValidator.TryBuildPublicSessionFilters(
             "  ELU ",
             " Distance",
@@ -24,7 +22,6 @@ public class PublicSessionFilterValidatorTests
             out var filters,
             out var error);
 
-        // Assert
         Assert.True(ok);
         Assert.Null(error);
         Assert.NotNull(filters);

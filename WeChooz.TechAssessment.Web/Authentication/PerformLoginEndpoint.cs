@@ -14,9 +14,7 @@ public class PerformLoginEndpoint : Ardalis.ApiEndpoints.EndpointBaseAsync.WithR
     public override async Task<ActionResult> HandleAsync(PerformLoginRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.Login))
-        {
             return Problem(detail: "Veuillez indiquer un identifiant.", statusCode: StatusCodes.Status400BadRequest);
-        }
 
         var normalizedLogin = request.Login.Trim().ToLowerInvariant();
         var resolvedRole = normalizedLogin switch
@@ -27,9 +25,7 @@ public class PerformLoginEndpoint : Ardalis.ApiEndpoints.EndpointBaseAsync.WithR
         };
 
         if (resolvedRole is null)
-        {
             return Problem(detail: "Identifiant inconnu. Essayez « formation » ou « sales ».", statusCode: StatusCodes.Status401Unauthorized);
-        }
 
         var identity = new ClaimsIdentity(
             CookieAuthenticationDefaults.AuthenticationScheme,

@@ -10,11 +10,11 @@ var sqlServer = builder.AddSqlServer("sql-server", sqlServerPassword, 5678)
 var sqlProjectMetadata = new Projects.WeChooz_TechAssessment_Database_SqlServer();
 var formationScriptPath = Path.Combine(Path.GetDirectoryName(sqlProjectMetadata.ProjectPath)!, "Scripts", "formation-bootstrap.sql");
 
-// Database provisioning order for the evaluator:
-// 1. Start the SQL Server container (port 5678) via Aspire.
-// 2. Create the logical 'formation' database resource.
-// 3. Publish the SSDT sqlproj (schema + PostDeployment) into that database.
-// 4. Re-run the historical bootstrap script to keep the seeded dataset identical.
+// Ordre de provisionnement de la base pour l'évaluateur :
+// 1. Démarrer le conteneur SQL Server (port 5678) via Aspire.
+// 2. Créer la ressource logique de base de données « formation ».
+// 3. Publier le projet SSDT (schéma + PostDeployment) dans cette base.
+// 4. Relancer le script bootstrap historique pour conserver un jeu de données identique.
 var formationDb = sqlServer.AddDatabase("formation")
     .WithSqlProjectDeployment(sqlProjectMetadata.ProjectPath)
     .WithBootstrapScript(formationScriptPath);

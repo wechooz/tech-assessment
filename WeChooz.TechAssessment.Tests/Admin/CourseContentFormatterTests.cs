@@ -1,4 +1,3 @@
-using System;
 using WeChooz.TechAssessment.Web.Admin;
 
 namespace WeChooz.TechAssessment.Tests.Admin;
@@ -8,13 +7,10 @@ public class CourseContentFormatterTests
     [Fact]
     public void Normalize_RendersMarkdownAndSanitizesHtml()
     {
-        // Arrange
         const string markdown = "Bonjour **monde** <script>alert('xss')</script>";
 
-        // Act
         var (normalizedMarkdown, html) = CourseContentFormatter.Normalize(markdown, null);
 
-        // Assert
         Assert.Equal("Bonjour **monde** <script>alert('xss')</script>", normalizedMarkdown);
         Assert.NotNull(html);
         Assert.Contains("<strong>monde</strong>", html!, StringComparison.OrdinalIgnoreCase);
