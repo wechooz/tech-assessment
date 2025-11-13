@@ -89,22 +89,18 @@ export default defineConfig(async () => {
                     chunkFileNames: "js/[name]-chunk.[hash].js",
                     // Save asset files to the appropriate folder
                     assetFileNames: (info) => {
-                        if (info.name) {
-                            // If the file is a CSS file, save it to the css folder
-                            if (cssPattern.test(info.name)) {
-                                return "css/[name].[hash][extname]";
-                            }
-                            // If the file is an image file, save it to the images folder
-                            if (imagePattern.test(info.name)) {
-                                return "images/[name].[hash][extname]";
-                            }
+                        const fileName = info.names?.[0] ?? "";
 
-                            // If the file is any other type of file, save it to the assets folder
+                        if (!fileName)
                             return "assets/[name].[hash][extname]";
-                        } else {
-                            // If the file name is not specified, save it to the output directory
-                            return "[name].[hash][extname]";
-                        }
+
+                        if (cssPattern.test(fileName))
+                            return "css/[name].[hash][extname]";
+
+                        if (imagePattern.test(fileName))
+                            return "images/[name].[hash][extname]";
+
+                        return "assets/[name].[hash][extname]";
                     },
                 },
             },
