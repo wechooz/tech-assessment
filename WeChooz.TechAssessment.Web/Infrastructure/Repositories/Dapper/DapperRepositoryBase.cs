@@ -19,7 +19,7 @@ internal abstract class DapperRepositoryBase(DbConnection connection)
         try
         {
             if (Connection.State != ConnectionState.Open)
-                await Connection.OpenAsync(cancellationToken);
+                await Connection.OpenAsync();
         }
         finally
         {
