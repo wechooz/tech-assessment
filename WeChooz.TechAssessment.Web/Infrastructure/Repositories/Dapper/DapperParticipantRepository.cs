@@ -1,26 +1,15 @@
-using System;
-using System.Collections.Generic;
 using System.Data.Common;
-using System.Linq;
 using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using Dapper;
 using WeChooz.TechAssessment.Web.Admin.Dto;
 using WeChooz.TechAssessment.Web.Infrastructure.Mapping;
-using WeChooz.TechAssessment.Web.Infrastructure.Repositories;
 using WeChooz.TechAssessment.Web.Infrastructure.Repositories.Models;
 using WeChooz.TechAssessment.Web.Infrastructure.Sql;
 
 namespace WeChooz.TechAssessment.Web.Infrastructure.Repositories.Dapper;
 
-internal sealed class DapperParticipantRepository : DapperRepositoryBase, IParticipantRepository
+internal sealed class DapperParticipantRepository(DbConnection connection) : DapperRepositoryBase(connection), IParticipantRepository
 {
-    public DapperParticipantRepository(DbConnection connection)
-        : base(connection)
-    {
-    }
-
     public async Task<IReadOnlyList<ParticipantAdminListItem>> ListAsync(CancellationToken cancellationToken)
     {
         var sqlBuilder = new StringBuilder();
@@ -40,9 +29,7 @@ internal sealed class DapperParticipantRepository : DapperRepositoryBase, IParti
             CreateCommand(SqlFragments.ParticipantDetail(), new { Id = id }));
 
         if (detailRow is null)
-        {
             return null;
-        }
 
         var enrollments = await Connection.QueryAsync<ParticipantEnrollmentHistoryItem>(
             CreateCommand(SqlFragments.ParticipantEnrollmentHistory(), new { Id = id }));

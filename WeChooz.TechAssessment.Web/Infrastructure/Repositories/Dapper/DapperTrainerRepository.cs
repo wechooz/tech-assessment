@@ -1,24 +1,13 @@
-using System;
-using System.Collections.Generic;
 using System.Data.Common;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Dapper;
 using WeChooz.TechAssessment.Web.Admin.Dto;
-using WeChooz.TechAssessment.Web.Infrastructure.Repositories;
 using WeChooz.TechAssessment.Web.Infrastructure.Repositories.Models;
 using WeChooz.TechAssessment.Web.Infrastructure.Sql;
 
 namespace WeChooz.TechAssessment.Web.Infrastructure.Repositories.Dapper;
 
-internal sealed class DapperTrainerRepository : DapperRepositoryBase, ITrainerRepository
+internal sealed class DapperTrainerRepository(DbConnection connection) : DapperRepositoryBase(connection), ITrainerRepository
 {
-    public DapperTrainerRepository(DbConnection connection)
-        : base(connection)
-    {
-    }
-
     public async Task<IReadOnlyList<TrainerAdminListItem>> ListAsync(CancellationToken cancellationToken)
     {
         const string sql = """
@@ -29,7 +18,7 @@ ORDER BY LastName, FirstName;
 
         await EnsureConnectionOpenAsync(cancellationToken);
         var items = await Connection.QueryAsync<TrainerAdminListItem>(CreateCommand(sql));
-        return items.ToList();
+        return [.. items];
     }
 
     public async Task<TrainerAdminDetail?> GetDetailAsync(int id, CancellationToken cancellationToken)
@@ -79,9 +68,7 @@ WHERE Id = @Id;
         }));
 
         if (affected == 0)
-        {
             return null;
-        }
 
         return await GetDetailAsync(id, cancellationToken);
     }

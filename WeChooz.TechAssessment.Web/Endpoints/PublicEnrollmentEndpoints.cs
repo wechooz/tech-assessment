@@ -1,4 +1,3 @@
-using System;
 using System.Text.RegularExpressions;
 using Microsoft.Net.Http.Headers;
 using WeChooz.TechAssessment.Web.Infrastructure.Constants;
@@ -21,28 +20,20 @@ public static class PublicEnrollmentEndpoints
                 CancellationToken ct) =>
             {
                 if (request is null)
-                {
                     return ErrorMapper.Problem(DomainErrors.Validation("Requête invalide."));
-                }
 
                 var firstNameRaw = request.FirstName?.Trim();
                 if (string.IsNullOrWhiteSpace(firstNameRaw))
-                {
                     return ErrorMapper.Problem(DomainErrors.Validation("Veuillez renseigner un prénom."));
-                }
                 var firstName = NormalizePersonField(firstNameRaw, 100);
 
                 var lastNameRaw = request.LastName?.Trim();
                 if (string.IsNullOrWhiteSpace(lastNameRaw))
-                {
                     return ErrorMapper.Problem(DomainErrors.Validation("Veuillez renseigner un nom."));
-                }
                 var lastName = NormalizePersonField(lastNameRaw, 100);
 
                 if (!EmailValidator.TryNormalize(request.Email, out var email, out var emailError))
-                {
                     return ErrorMapper.Problem(DomainErrors.Validation(emailError!));
-                }
 
                 var companyName = NormalizeCompanyName(request.CompanyName);
 
@@ -66,9 +57,7 @@ public static class PublicEnrollmentEndpoints
     {
         var redirectUrl = BuildRedirectUrl(sessionId, alreadyEnrolled, operation.SeatsLeft);
         if (PrefersHtmlRedirect(context))
-        {
             return Results.Redirect(redirectUrl);
-        }
 
         var response = new EnrollmentResponse(sessionId, operation.ParticipantId, alreadyEnrolled, operation.SeatsLeft, redirectUrl);
         return Results.Ok(response);
@@ -78,24 +67,19 @@ public static class PublicEnrollmentEndpoints
     {
         var normalized = Regex.Replace(value, @"\s+", " ").Trim();
         if (normalized.Length > maxLength)
-        {
             normalized = normalized[..maxLength];
-        }
+
         return normalized;
     }
 
     private static string? NormalizeCompanyName(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
-        {
             return null;
-        }
 
         var sanitized = Regex.Replace(value, @"\s+", " ").Trim();
         if (sanitized.Length > 200)
-        {
             sanitized = sanitized[..200];
-        }
 
         return sanitized;
     }
@@ -103,16 +87,12 @@ public static class PublicEnrollmentEndpoints
     private static bool PrefersHtmlRedirect(HttpContext context)
     {
         if (!context.Request.Headers.TryGetValue(HeaderNames.Accept, out var accept))
-        {
             return false;
-        }
 
         foreach (var value in accept)
         {
             if (value?.IndexOf("text/html", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
                 return true;
-            }
         }
 
         return false;

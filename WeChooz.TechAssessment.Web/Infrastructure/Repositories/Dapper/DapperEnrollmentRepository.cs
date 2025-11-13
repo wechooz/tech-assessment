@@ -1,20 +1,11 @@
-using System;
 using System.Data.Common;
-using System.Threading;
-using System.Threading.Tasks;
 using Dapper;
-using WeChooz.TechAssessment.Web.Infrastructure.Repositories;
 using WeChooz.TechAssessment.Web.Infrastructure.Repositories.Models;
 
 namespace WeChooz.TechAssessment.Web.Infrastructure.Repositories.Dapper;
 
-internal sealed class DapperEnrollmentRepository : DapperRepositoryBase, IEnrollmentRepository
+internal sealed class DapperEnrollmentRepository(DbConnection connection) : DapperRepositoryBase(connection), IEnrollmentRepository
 {
-    public DapperEnrollmentRepository(DbConnection connection)
-        : base(connection)
-    {
-    }
-
     public async Task<EnrollmentOperationResult> EnrollAsync(int sessionId, EnrollmentRequestData request, CancellationToken cancellationToken)
     {
         await EnsureConnectionOpenAsync(cancellationToken);

@@ -1,16 +1,10 @@
-using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
-using System.Linq;
 using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 using Dapper;
 using WeChooz.TechAssessment.Web.Admin.Dto;
 using WeChooz.TechAssessment.Web.Infrastructure.Constants;
 using WeChooz.TechAssessment.Web.Infrastructure.Mapping;
-using WeChooz.TechAssessment.Web.Infrastructure.Repositories;
 using WeChooz.TechAssessment.Web.Infrastructure.Repositories.Models;
 using WeChooz.TechAssessment.Web.Infrastructure.Sql;
 using WeChooz.TechAssessment.Web.Infrastructure.Validation;
@@ -18,18 +12,13 @@ using WeChooz.TechAssessment.Web.Public.Dto;
 
 namespace WeChooz.TechAssessment.Web.Infrastructure.Repositories.Dapper;
 
-internal sealed class DapperSessionRepository : DapperRepositoryBase, ISessionRepository
+internal sealed class DapperSessionRepository(DbConnection connection) : DapperRepositoryBase(connection), ISessionRepository
 {
     private static readonly IReadOnlyDictionary<string, string> PublicSortColumns = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         [Sorting.Public.StartDate] = "s.StartDate",
         [Sorting.Public.Title] = "c.Title"
     };
-
-    public DapperSessionRepository(DbConnection connection)
-        : base(connection)
-    {
-    }
 
     public async Task<PagedResult<SessionListItemDto>> SearchPublicSessionsAsync(
         PublicSessionFilters filters,

@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using WeChooz.TechAssessment.Web.Admin.Dto;
 using WeChooz.TechAssessment.Web.Infrastructure.Repositories.Models;
 
@@ -20,5 +18,5 @@ internal static class AdminMappers
             row.EnrollmentCount,
             row.LastSessionStartDate,
             row.LastSessionTitle,
-            enrollments.ToList());
+            [.. enrollments]);
 }
