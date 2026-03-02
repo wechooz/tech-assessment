@@ -1,0 +1,1 @@
+﻿CREATE INDEX [IX_SessionParticipants_ParticipantId] ON [dbo].[SessionParticipants]([ParticipantId]);

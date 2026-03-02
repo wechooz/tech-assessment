@@ -1,4 +1,9 @@
-﻿import ReactDOM, { Container } from "react-dom/client";
+﻿import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
 
-const root = ReactDOM.createRoot(document.getElementById("react-app") as Container);
-root.render(<h1>Hello admin page</h1>);
+ReactDOM.createRoot(document.getElementById("react-app")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);

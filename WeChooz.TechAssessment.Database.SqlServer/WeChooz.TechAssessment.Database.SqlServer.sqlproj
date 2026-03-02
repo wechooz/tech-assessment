@@ -61,4 +61,20 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Tables" />
+    <Folder Include="Tables\dto" />
+    <Folder Include="Indexes" />
+  </ItemGroup>
+  <ItemGroup>
+    <Build Include="Tables\dto\Users.sql" />
+    <Build Include="Tables\dto\Courses.sql" />
+    <Build Include="Tables\dto\Sessions.sql" />
+    <Build Include="Tables\dto\Participants.sql" />
+    <Build Include="Tables\dto\Orders.sql" />
+    <Build Include="Indexes\IX_Sessions_CourseId.sql" />
+    <Build Include="Indexes\IX_Sessions_StartAt.sql" />
+    <Build Include="Tables\dto\SessionParticipants.sql" />
+    <Build Include="Indexes\IX_SessionParticipants_ParticipantId.sql" />
+  </ItemGroup>
 </Project>

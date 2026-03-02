@@ -1,0 +1,1 @@
+﻿CREATE INDEX [IX_Sessions_StartAt] ON [dbo].[Sessions]([StartAt]);

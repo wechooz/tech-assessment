@@ -1,0 +1,1 @@
+﻿CREATE INDEX [IX_Sessions_CourseId] ON [dbo].[Sessions]([CourseId]);

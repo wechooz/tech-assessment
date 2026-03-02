@@ -1,4 +1,16 @@
-﻿import ReactDOM, { Container } from "react-dom/client";
+﻿import React from "react";
+import ReactDOM from "react-dom/client";
 
-const root = ReactDOM.createRoot(document.getElementById("react-app") as Container);
-root.render(<h1>Hello public page</h1>);
+import "@mantine/core/styles.css";
+import "@mantine/dates/styles.css";
+
+import { MantineProvider } from "@mantine/core";
+import App from "../public/App";
+
+ReactDOM.createRoot(document.getElementById("react-app")!).render(
+  <React.StrictMode>
+    <MantineProvider>
+      <App />
+    </MantineProvider>
+  </React.StrictMode>
+);
