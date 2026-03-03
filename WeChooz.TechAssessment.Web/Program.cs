@@ -20,6 +20,7 @@ builder.Services.AddInfrastructure(sqlServerConnectionString);
 
 builder.Services.AddScoped<ICourseService, CourseService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
+builder.Services.AddScoped<IParticipantService, ParticipantService>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
@@ -45,6 +46,7 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("Formation", policy => policy.Combine(defaultPolicy).RequireRole("formation"));
     options.AddPolicy("Sales", policy => policy.Combine(defaultPolicy).RequireRole("sales"));
+    options.AddPolicy("FormationOrSales", policy => policy.Combine(defaultPolicy).RequireRole("formation", "sales"));
 });
 
 

@@ -67,6 +67,13 @@ public sealed class ExceptionHandlerMiddleware
                 Status = (int)HttpStatusCode.BadRequest,
                 Detail = ex.Message
             },
+            InvalidOperationException => new ProblemDetails
+            {
+                Type = "https://tools.ietf.org/html/rfc7231#section-6.5.1",
+                Title = "Bad Request",
+                Status = (int)HttpStatusCode.BadRequest,
+                Detail = ex.Message
+            },
             KeyNotFoundException => new ProblemDetails
             {
                 Type = "https://tools.ietf.org/html/rfc7231#section-6.5.4",
