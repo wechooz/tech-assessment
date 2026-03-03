@@ -2,6 +2,8 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Vite.AspNetCore;
+using WeChooz.TechAssessment.Application.Interfaces;
+using WeChooz.TechAssessment.Application.Services;
 using WeChooz.TechAssessment.Infrastructure;
 using WeChooz.TechAssessment.Web.Filters;
 using WeChooz.TechAssessment.Web.Middleware;
@@ -15,6 +17,8 @@ var sqlServerConnectionString = builder.Configuration.GetConnectionString("forma
 var redisConnectionString = builder.Configuration.GetConnectionString("cache") ?? throw new InvalidOperationException("Connection string 'cache' not found.");
 
 builder.Services.AddInfrastructure(sqlServerConnectionString);
+
+builder.Services.AddScoped<ICourseService, CourseService>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
