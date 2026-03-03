@@ -19,6 +19,7 @@ var redisConnectionString = builder.Configuration.GetConnectionString("cache") ?
 builder.Services.AddInfrastructure(sqlServerConnectionString);
 
 builder.Services.AddScoped<ICourseService, CourseService>();
+builder.Services.AddScoped<ISessionService, SessionService>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 

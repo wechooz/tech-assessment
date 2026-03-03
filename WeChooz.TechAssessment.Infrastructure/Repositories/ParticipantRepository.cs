@@ -17,6 +17,10 @@ public sealed class ParticipantRepository : IParticipantRepository
     public async Task<Participant?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         await _context.Participants.FindAsync([id], cancellationToken);
 
+    public async Task<int> CountBySessionIdAsync(Guid sessionId, CancellationToken cancellationToken = default) =>
+        await _context.Participants
+            .CountAsync(p => p.SessionId == sessionId, cancellationToken);
+
     public async Task<IReadOnlyList<Participant>> GetBySessionIdAsync(Guid sessionId, CancellationToken cancellationToken = default) =>
         await _context.Participants
             .AsNoTracking()
