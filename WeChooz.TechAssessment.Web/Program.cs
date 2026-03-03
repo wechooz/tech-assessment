@@ -1,7 +1,10 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Vite.AspNetCore;
 using WeChooz.TechAssessment.Infrastructure;
+using WeChooz.TechAssessment.Web.Filters;
+using WeChooz.TechAssessment.Web.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,7 +16,13 @@ var redisConnectionString = builder.Configuration.GetConnectionString("cache") ?
 
 builder.Services.AddInfrastructure(sqlServerConnectionString);
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+builder.Services.AddScoped<ValidationActionFilter>();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add<ValidationActionFilter>();
+});
 builder.Services.Configure<RazorViewEngineOptions>(options =>
 {
     options.ViewLocationFormats.Add("/{1}/_Views/{0}" + RazorViewEngine.ViewExtension);
@@ -43,22 +52,31 @@ builder.Services.AddViteServices(options =>
     options.Manifest = "vite.manifest.json";
 });
 
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo { Title = "WeChooz API", Version = "v1" });
+});
+
 var app = builder.Build();
 
-if (!app.Environment.IsDevelopment())
+app.UseHttpsRedirection();
+app.UseMiddleware<ExceptionHandlerMiddleware>();
+app.UseAntiforgery();
+app.UseRouting();
+
+if (app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseSwagger();
+    app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "WeChooz API v1"));
+}
+else
+{
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
-
-app.UseAntiforgery();
-
 app.MapStaticAssets();
 
-app.UseRouting();
 app.MapDefaultEndpoints();
 
 app.MapControllers();
