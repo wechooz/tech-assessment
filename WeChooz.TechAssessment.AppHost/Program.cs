@@ -20,6 +20,10 @@ builder.AddProject<Projects.WeChooz_TechAssessment_Web>("webfrontend")
     .WithExternalHttpEndpoints()
     .WithReference(formationDb)
     .WithReference(cache).WaitFor(cache)
-    ;
+    .WithUrlForEndpoint("https", url =>
+    {
+        url.DisplayText = "Swagger";
+        url.Url = "/swagger";
+    });
 
 builder.Build().Run();
