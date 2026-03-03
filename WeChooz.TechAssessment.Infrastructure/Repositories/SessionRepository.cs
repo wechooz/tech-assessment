@@ -1,0 +1,48 @@
+using Microsoft.EntityFrameworkCore;
+using WeChooz.TechAssessment.Application.Interfaces;
+using WeChooz.TechAssessment.Domain.Entities;
+using WeChooz.TechAssessment.Infrastructure.Persistence;
+
+namespace WeChooz.TechAssessment.Infrastructure.Repositories;
+
+public sealed class SessionRepository : ISessionRepository
+{
+    private readonly FormationDbContext _context;
+
+    public SessionRepository(FormationDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<Session?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await _context.Sessions.FindAsync([id], cancellationToken);
+
+    public async Task<Session?> GetByIdWithCourseAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await _context.Sessions
+            .AsNoTracking()
+            .Include(s => s.Course)
+            .Include(s => s.Participants)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Session>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        await _context.Sessions.AsNoTracking().ToListAsync(cancellationToken);
+
+    public async Task<Session> AddAsync(Session session, CancellationToken cancellationToken = default)
+    {
+        await _context.Sessions.AddAsync(session, cancellationToken);
+        return session;
+    }
+
+    public Task UpdateAsync(Session session, CancellationToken cancellationToken = default)
+    {
+        _context.Sessions.Update(session);
+        return Task.CompletedTask;
+    }
+
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var session = await _context.Sessions.FindAsync([id], cancellationToken);
+        if (session is not null)
+            _context.Sessions.Remove(session);
+    }
+}
