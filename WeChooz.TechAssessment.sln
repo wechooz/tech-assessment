@@ -25,6 +25,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		system-design.md = system-design.md
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WeChooz.TechAssessment.Tests", "WeChooz.TechAssessment.Tests\WeChooz.TechAssessment.Tests.csproj", "{89E1B629-84E0-4CA1-8154-54793D88BF5C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -61,6 +63,10 @@ Global
 		{C3D4E5F6-A7B8-4C5D-0E1F-2A3B4C5D6E7F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C3D4E5F6-A7B8-4C5D-0E1F-2A3B4C5D6E7F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C3D4E5F6-A7B8-4C5D-0E1F-2A3B4C5D6E7F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{89E1B629-84E0-4CA1-8154-54793D88BF5C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{89E1B629-84E0-4CA1-8154-54793D88BF5C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{89E1B629-84E0-4CA1-8154-54793D88BF5C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{89E1B629-84E0-4CA1-8154-54793D88BF5C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
