@@ -1,6 +1,7 @@
 using Ardalis.ApiEndpoints;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Web.Features.Admin.Participants.Dtos;
@@ -15,10 +16,12 @@ public class CreateParticipantEndpoint : EndpointBaseAsync
     .WithActionResult<ParticipantDetailDto>
 {
     private readonly IParticipantService _participantService;
+    private readonly IOutputCacheStore _outputCacheStore;
 
-    public CreateParticipantEndpoint(IParticipantService participantService)
+    public CreateParticipantEndpoint(IParticipantService participantService, IOutputCacheStore outputCacheStore)
     {
         _participantService = participantService;
+        _outputCacheStore = outputCacheStore;
     }
 
     [HttpPost("{sessionId:guid}/participants")]
@@ -39,6 +42,7 @@ public class CreateParticipantEndpoint : EndpointBaseAsync
             participant.Email,
             participant.CompanyName,
             participant.CreatedAt);
+        await _outputCacheStore.EvictByTagAsync("public-sessions", cancellationToken);
         return Created($"_api/admin/sessions/{request.SessionId}/participants/{participant.Id}", dto);
     }
 }

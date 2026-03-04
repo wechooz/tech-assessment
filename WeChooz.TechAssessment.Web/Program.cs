@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.OutputCaching;
 using Vite.AspNetCore;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Services;
@@ -12,6 +13,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add service defaults & Aspire client integrations.
 builder.AddServiceDefaults();
+
+builder.AddRedisOutputCache("cache");
 
 var sqlServerConnectionString = builder.Configuration.GetConnectionString("formation") ?? throw new InvalidOperationException("Connection string 'formation' not found.");
 var redisConnectionString = builder.Configuration.GetConnectionString("cache") ?? throw new InvalidOperationException("Connection string 'cache' not found.");
@@ -65,6 +68,14 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo { Title = "WeChooz API", Version = "v1" });
 });
 
+builder.Services.AddOutputCache(options =>
+{
+    options.AddPolicy("PublicSessions", policyBuilder => policyBuilder
+        .Tag("public-sessions")
+        .Expire(TimeSpan.FromMinutes(5))
+        .SetVaryByQuery("targetAudience", "deliveryMode", "fromDate", "toDate"));
+});
+
 var app = builder.Build();
 
 app.UseHttpsRedirection();
@@ -73,6 +84,7 @@ app.UseAntiforgery();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseOutputCache();
 
 if (app.Environment.IsDevelopment())
 {

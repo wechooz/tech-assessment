@@ -1,6 +1,7 @@
 using Ardalis.ApiEndpoints;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Web.Features.Admin.Participants.Requests;
 
@@ -13,10 +14,12 @@ public class DeleteParticipantEndpoint : EndpointBaseAsync
     .WithActionResult
 {
     private readonly IParticipantService _participantService;
+    private readonly IOutputCacheStore _outputCacheStore;
 
-    public DeleteParticipantEndpoint(IParticipantService participantService)
+    public DeleteParticipantEndpoint(IParticipantService participantService, IOutputCacheStore outputCacheStore)
     {
         _participantService = participantService;
+        _outputCacheStore = outputCacheStore;
     }
 
     [HttpDelete("{sessionId:guid}/participants/{id:guid}")]
@@ -26,6 +29,7 @@ public class DeleteParticipantEndpoint : EndpointBaseAsync
         var deleted = await _participantService.DeleteAsync(request.Id, cancellationToken);
         if (!deleted)
             return NotFound();
+        await _outputCacheStore.EvictByTagAsync("public-sessions", cancellationToken);
         return NoContent();
     }
 }

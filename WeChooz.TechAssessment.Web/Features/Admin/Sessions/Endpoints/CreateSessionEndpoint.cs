@@ -1,6 +1,7 @@
 using Ardalis.ApiEndpoints;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Web.Features.Admin.Sessions.Dtos;
@@ -15,10 +16,12 @@ public class CreateSessionEndpoint : EndpointBaseAsync
     .WithActionResult<SessionDetailDto>
 {
     private readonly ISessionService _sessionService;
+    private readonly IOutputCacheStore _outputCacheStore;
 
-    public CreateSessionEndpoint(ISessionService sessionService)
+    public CreateSessionEndpoint(ISessionService sessionService, IOutputCacheStore outputCacheStore)
     {
         _sessionService = sessionService;
+        _outputCacheStore = outputCacheStore;
     }
 
     [HttpPost]
@@ -31,6 +34,7 @@ public class CreateSessionEndpoint : EndpointBaseAsync
         var dto = withCourse is not null
             ? ToDetailDto(withCourse)
             : ToDetailDtoMinimal(session);
+        await _outputCacheStore.EvictByTagAsync("public-sessions", cancellationToken);
         return Created($"_api/admin/sessions/{session.Id}", dto);
     }
 

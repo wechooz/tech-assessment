@@ -1,5 +1,6 @@
 using Ardalis.ApiEndpoints;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Web.Features.Public.Sessions.Dtos;
 using WeChooz.TechAssessment.Web.Features.Public.Sessions.Requests;
@@ -21,6 +22,7 @@ public class ListPublicSessionsEndpoint : EndpointBaseAsync
     }
 
     [HttpGet]
+    [OutputCache(PolicyName = "PublicSessions")]
     public override async Task<ActionResult<IEnumerable<PublicSessionListItemDto>>> HandleAsync([FromQuery] ListPublicSessionsRequest request, CancellationToken cancellationToken = default)
     {
         var sessions = await _sessionService.GetFilteredAsync(

@@ -1,6 +1,7 @@
 using Ardalis.ApiEndpoints;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Requests;
 
@@ -13,10 +14,12 @@ public class DeleteCourseEndpoint : EndpointBaseAsync
     .WithActionResult
 {
     private readonly ICourseService _courseService;
+    private readonly IOutputCacheStore _outputCacheStore;
 
-    public DeleteCourseEndpoint(ICourseService courseService)
+    public DeleteCourseEndpoint(ICourseService courseService, IOutputCacheStore outputCacheStore)
     {
         _courseService = courseService;
+        _outputCacheStore = outputCacheStore;
     }
 
     [HttpDelete("{id:guid}")]
@@ -26,6 +29,7 @@ public class DeleteCourseEndpoint : EndpointBaseAsync
         var deleted = await _courseService.DeleteAsync(request.Id, cancellationToken);
         if (!deleted)
             return NotFound();
+        await _outputCacheStore.EvictByTagAsync("public-sessions", cancellationToken);
         return NoContent();
     }
 }

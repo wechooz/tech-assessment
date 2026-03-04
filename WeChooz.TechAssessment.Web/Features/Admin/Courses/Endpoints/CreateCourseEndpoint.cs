@@ -1,6 +1,7 @@
 using Ardalis.ApiEndpoints;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Dtos;
@@ -15,10 +16,12 @@ public class CreateCourseEndpoint : EndpointBaseAsync
     .WithActionResult<CourseDetailDto>
 {
     private readonly ICourseService _courseService;
+    private readonly IOutputCacheStore _outputCacheStore;
 
-    public CreateCourseEndpoint(ICourseService courseService)
+    public CreateCourseEndpoint(ICourseService courseService, IOutputCacheStore outputCacheStore)
     {
         _courseService = courseService;
+        _outputCacheStore = outputCacheStore;
     }
 
     [HttpPost]
@@ -36,6 +39,7 @@ public class CreateCourseEndpoint : EndpointBaseAsync
             request.TrainerLastName);
         var course = await _courseService.CreateAsync(input, cancellationToken);
         var dto = ToDetailDto(course);
+        await _outputCacheStore.EvictByTagAsync("public-sessions", cancellationToken);
         return Created($"_api/admin/courses/{course.Id}", dto);
     }
 
