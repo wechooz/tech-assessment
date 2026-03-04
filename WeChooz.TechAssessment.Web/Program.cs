@@ -32,6 +32,10 @@ builder.Services.AddScoped<ValidationActionFilter>();
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add<ValidationActionFilter>();
+})
+.AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
 });
 builder.Services.Configure<RazorViewEngineOptions>(options =>
 {

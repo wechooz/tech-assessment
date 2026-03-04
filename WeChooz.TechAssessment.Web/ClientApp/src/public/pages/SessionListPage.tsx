@@ -1,0 +1,244 @@
+import {
+  Badge,
+  Button,
+  Card,
+  Container,
+  Grid,
+  Group,
+  Loader,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from "@mantine/core";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { fetchSessions } from "../api";
+import type { DeliveryMode, SessionFilters, SessionListItem, TargetAudience } from "../types";
+
+const TARGET_AUDIENCE_OPTIONS = [
+  { value: "Elu", label: "Élu" },
+  { value: "PresidentCSE", label: "Président CSE" },
+];
+
+const DELIVERY_MODE_OPTIONS = [
+  { value: "InPerson", label: "Présentiel" },
+  { value: "Remote", label: "Distanciel" },
+];
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function deliveryModeLabel(mode: DeliveryMode): string {
+  return mode === "InPerson" ? "Présentiel" : "Distanciel";
+}
+
+function audienceLabel(audience: TargetAudience): string {
+  return audience === "Elu" ? "Élu" : "Président CSE";
+}
+
+export default function SessionListPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const [filters, setFilters] = useState<SessionFilters>({
+    targetAudience: (searchParams.get("targetAudience") as TargetAudience) ?? undefined,
+    deliveryMode: (searchParams.get("deliveryMode") as DeliveryMode) ?? undefined,
+    fromDate: searchParams.get("fromDate") ?? undefined,
+    toDate: searchParams.get("toDate") ?? undefined,
+  });
+
+  const [sessions, setSessions] = useState<SessionListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLoading(true);
+    setError(null);
+    fetchSessions(filters)
+      .then(setSessions)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Erreur inconnue"))
+      .finally(() => setLoading(false));
+  }, [filters]);
+
+  function applyFilter(patch: Partial<SessionFilters>) {
+    const next = { ...filters, ...patch };
+    setFilters(next);
+    const params: Record<string, string> = {};
+    if (next.targetAudience) params.targetAudience = next.targetAudience;
+    if (next.deliveryMode) params.deliveryMode = next.deliveryMode;
+    if (next.fromDate) params.fromDate = next.fromDate;
+    if (next.toDate) params.toDate = next.toDate;
+    setSearchParams(params);
+  }
+
+  function resetFilters() {
+    setFilters({});
+    setSearchParams({});
+  }
+
+  const hasFilters = Object.values(filters).some(Boolean);
+
+  return (
+    <Container size="lg" py="xl">
+      <Stack gap="xl">
+        <Title order={1}>Sessions de formation</Title>
+
+        {/* Filters */}
+        <Card withBorder radius="md" p="md">
+          <Grid gutter="md" align="flex-end">
+            <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
+              <Select
+                label="Public cible"
+                placeholder="Tous"
+                data={TARGET_AUDIENCE_OPTIONS}
+                value={filters.targetAudience ?? null}
+                onChange={(v) => applyFilter({ targetAudience: (v as TargetAudience) ?? undefined })}
+                clearable
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
+              <Select
+                label="Mode de délivrance"
+                placeholder="Tous"
+                data={DELIVERY_MODE_OPTIONS}
+                value={filters.deliveryMode ?? null}
+                onChange={(v) => applyFilter({ deliveryMode: (v as DeliveryMode) ?? undefined })}
+                clearable
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
+              <TextInput
+                label="À partir du"
+                type="date"
+                value={filters.fromDate ?? ""}
+                onChange={(e) => applyFilter({ fromDate: e.target.value || undefined })}
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
+              <TextInput
+                label="Jusqu'au"
+                type="date"
+                value={filters.toDate ?? ""}
+                onChange={(e) => applyFilter({ toDate: e.target.value || undefined })}
+              />
+            </Grid.Col>
+          </Grid>
+          {hasFilters && (
+            <Group mt="sm" justify="flex-end">
+              <Button variant="subtle" size="xs" onClick={resetFilters}>
+                Réinitialiser les filtres
+              </Button>
+            </Group>
+          )}
+        </Card>
+
+        {/* Results */}
+        {loading && (
+          <Group justify="center" py="xl">
+            <Loader />
+          </Group>
+        )}
+
+        {error && (
+          <Text c="red" ta="center">
+            {error}
+          </Text>
+        )}
+
+        {!loading && !error && sessions.length === 0 && (
+          <Text c="dimmed" ta="center" py="xl">
+            Aucune session ne correspond à vos critères.
+          </Text>
+        )}
+
+        {!loading && !error && sessions.length > 0 && (
+          <Stack gap="md">
+            {sessions.map((session) => (
+              <SessionCard key={session.id} session={session} onClick={() => navigate(`/sessions/${session.id}`)} />
+            ))}
+          </Stack>
+        )}
+      </Stack>
+    </Container>
+  );
+}
+
+interface SessionCardProps {
+  session: SessionListItem;
+  onClick: () => void;
+}
+
+function SessionCard({ session, onClick }: SessionCardProps) {
+  const isFull = session.remainingCapacity === 0;
+
+  return (
+    <Card
+      withBorder
+      radius="md"
+      p="lg"
+      style={{ cursor: "pointer" }}
+      onClick={onClick}
+    >
+      <Grid gutter="md">
+        <Grid.Col span={{ base: 12, md: 8 }}>
+          <Stack gap="xs">
+            <Group gap="xs" wrap="nowrap">
+              <Title order={3} style={{ flex: 1 }}>
+                {session.courseName}
+              </Title>
+            </Group>
+            <Text size="sm" c="dimmed">
+              {session.shortDescription}
+            </Text>
+            <Group gap="xs" mt="xs">
+              <Badge color="blue" variant="light">
+                {audienceLabel(session.targetAudience)}
+              </Badge>
+              <Badge color={session.deliveryMode === "Remote" ? "violet" : "teal"} variant="light">
+                {deliveryModeLabel(session.deliveryMode)}
+              </Badge>
+              {isFull && (
+                <Badge color="red" variant="filled">
+                  Complet
+                </Badge>
+              )}
+            </Group>
+          </Stack>
+        </Grid.Col>
+
+        <Grid.Col span={{ base: 12, md: 4 }}>
+          <Stack gap="xs" align="flex-start">
+            <InfoLine label="Date" value={formatDate(session.startDate)} />
+            <InfoLine label="Durée" value={`${session.durationInDays} jour${session.durationInDays > 1 ? "s" : ""}`} />
+            <InfoLine
+              label="Formateur"
+              value={`${session.trainerFirstName} ${session.trainerLastName}`}
+            />
+            <InfoLine
+              label="Places restantes"
+              value={isFull ? "Aucune" : `${session.remainingCapacity} / ${session.maxCapacity}`}
+            />
+          </Stack>
+        </Grid.Col>
+      </Grid>
+    </Card>
+  );
+}
+
+function InfoLine({ label, value }: { label: string; value: string }) {
+  return (
+    <Group gap="xs">
+      <Text size="sm" fw={600} c="dimmed" style={{ minWidth: 110 }}>
+        {label}
+      </Text>
+      <Text size="sm">{value}</Text>
+    </Group>
+  );
+}
