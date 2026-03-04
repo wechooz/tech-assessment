@@ -1,6 +1,7 @@
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Domain.Entities;
+using WeChooz.TechAssessment.Domain.Enums;
 
 namespace WeChooz.TechAssessment.Application.Services;
 
@@ -23,6 +24,11 @@ public class SessionService : ISessionService
     public async Task<IReadOnlyList<Session>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await _sessionRepository.GetAllWithCourseAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Session>> GetFilteredAsync(TargetAudience? targetAudience, DeliveryMode? deliveryMode, DateTime? fromDate, DateTime? toDate, CancellationToken cancellationToken = default)
+    {
+        return await _sessionRepository.GetAllWithCourseFilteredAsync(targetAudience, deliveryMode, fromDate, toDate, cancellationToken);
     }
 
     public async Task<Session?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)

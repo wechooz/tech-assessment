@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Domain.Entities;
+using WeChooz.TechAssessment.Domain.Enums;
 using WeChooz.TechAssessment.Infrastructure.Persistence;
 
 namespace WeChooz.TechAssessment.Infrastructure.Repositories;
@@ -32,6 +33,23 @@ public sealed class SessionRepository : ISessionRepository
             .AsNoTracking()
             .Include(s => s.Course)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Session>> GetAllWithCourseFilteredAsync(TargetAudience? targetAudience, DeliveryMode? deliveryMode, DateTime? fromDate, DateTime? toDate, CancellationToken cancellationToken = default)
+    {
+        var query = _context.Sessions
+            .AsNoTracking()
+            .Include(s => s.Course)
+            .AsQueryable();
+        if (targetAudience.HasValue)
+            query = query.Where(s => s.Course != null && s.Course.TargetAudience == targetAudience.Value);
+        if (deliveryMode.HasValue)
+            query = query.Where(s => s.DeliveryMode == deliveryMode.Value);
+        if (fromDate.HasValue)
+            query = query.Where(s => s.StartDate >= fromDate.Value);
+        if (toDate.HasValue)
+            query = query.Where(s => s.StartDate <= toDate.Value);
+        return await query.ToListAsync(cancellationToken);
+    }
 
     public async Task<Session> AddAsync(Session session, CancellationToken cancellationToken = default)
     {
