@@ -1,9 +1,5 @@
-using Microsoft.AspNetCore.Mvc;
+using WeChooz.TechAssessment.Web.Common;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Sessions.Requests;
 
-public class DeleteSessionRequest
-{
-    [FromRoute]
-    public Guid Id { get; set; }
-}
+public class DeleteSessionRequest : IdRouteRequest { }

@@ -6,6 +6,7 @@ using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Web.Features.Admin.Participants.Dtos;
 using WeChooz.TechAssessment.Web.Features.Admin.Participants.Requests;
+using WeChooz.TechAssessment.Web.Cache;
 using WeChooz.TechAssessment.Web.Filters;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Participants.Endpoints;
@@ -13,8 +14,8 @@ namespace WeChooz.TechAssessment.Web.Features.Admin.Participants.Endpoints;
 [Route("_api/admin/sessions")]
 [Authorize(Policy = "FormationOrSales")]
 public class CreateParticipantEndpoint : EndpointBaseAsync
-    .WithRequest<CreateParticipantEndpointRequest>
-    .WithActionResult<ParticipantDetailDto>
+    .WithRequest<CreateParticipantRequest>
+    .WithActionResult<ParticipantDto>
 {
     private readonly IParticipantService _participantService;
     private readonly IOutputCacheStore _outputCacheStore;
@@ -27,7 +28,7 @@ public class CreateParticipantEndpoint : EndpointBaseAsync
 
     [HttpPost("{sessionId:guid}/participants")]
     [ValidateAntiForgeryTokenUnlessDev]
-    public override async Task<ActionResult<ParticipantDetailDto>> HandleAsync(CreateParticipantEndpointRequest request, CancellationToken cancellationToken = default)
+    public override async Task<ActionResult<ParticipantDto>> HandleAsync([FromBody] CreateParticipantRequest request, CancellationToken cancellationToken = default)
     {
         var input = new CreateParticipantInput(
             request.LastName,
@@ -35,7 +36,7 @@ public class CreateParticipantEndpoint : EndpointBaseAsync
             request.Email,
             request.CompanyName);
         var participant = await _participantService.CreateAsync(request.SessionId, input, cancellationToken);
-        var dto = new ParticipantDetailDto(
+        var dto = new ParticipantDto(
             participant.Id,
             participant.SessionId,
             participant.LastName,
@@ -43,7 +44,7 @@ public class CreateParticipantEndpoint : EndpointBaseAsync
             participant.Email,
             participant.CompanyName,
             participant.CreatedAt);
-        await _outputCacheStore.EvictByTagAsync("public-sessions", cancellationToken);
+        await _outputCacheStore.EvictByTagAsync(CacheTags.PublicSessions, cancellationToken);
         return Created($"_api/admin/sessions/{request.SessionId}/participants/{participant.Id}", dto);
     }
 }

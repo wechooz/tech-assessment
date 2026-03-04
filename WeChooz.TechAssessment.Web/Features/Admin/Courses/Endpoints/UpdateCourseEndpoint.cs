@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
+using WeChooz.TechAssessment.Web.Cache;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Dtos;
+using WeChooz.TechAssessment.Web.Features.Admin.Courses.Mappings;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Requests;
 using WeChooz.TechAssessment.Web.Filters;
 
@@ -13,7 +15,7 @@ namespace WeChooz.TechAssessment.Web.Features.Admin.Courses.Endpoints;
 [Route("_api/admin/courses")]
 [Authorize(Policy = "Formation")]
 public class UpdateCourseEndpoint : EndpointBaseAsync
-    .WithRequest<UpdateCourseEndpointRequest>
+    .WithRequest<UpdateCourseRequest>
     .WithActionResult<CourseDetailDto>
 {
     private readonly ICourseService _courseService;
@@ -27,7 +29,7 @@ public class UpdateCourseEndpoint : EndpointBaseAsync
 
     [HttpPut("{id:guid}")]
     [ValidateAntiForgeryTokenUnlessDev]
-    public override async Task<ActionResult<CourseDetailDto>> HandleAsync(UpdateCourseEndpointRequest request, CancellationToken cancellationToken = default)
+    public override async Task<ActionResult<CourseDetailDto>> HandleAsync([FromBody] UpdateCourseRequest request, CancellationToken cancellationToken = default)
     {
         var input = new UpdateCourseInput(
             request.Name,
@@ -41,21 +43,7 @@ public class UpdateCourseEndpoint : EndpointBaseAsync
         var course = await _courseService.UpdateAsync(request.Id, input, cancellationToken);
         if (course is null)
             return NotFound();
-        await _outputCacheStore.EvictByTagAsync("public-sessions", cancellationToken);
-        var dto = ToDetailDto(course);
-        return Ok(dto);
+        await _outputCacheStore.EvictByTagAsync(CacheTags.PublicSessions, cancellationToken);
+        return Ok(course.ToDetailDto());
     }
-
-    private static CourseDetailDto ToDetailDto(Domain.Entities.Course c) => new(
-        c.Id,
-        c.Name,
-        c.ShortDescription,
-        c.LongDescription,
-        c.DurationInDays,
-        c.TargetAudience,
-        c.MaxCapacity,
-        c.TrainerFirstName,
-        c.TrainerLastName,
-        c.CreatedAt,
-        c.UpdatedAt);
 }

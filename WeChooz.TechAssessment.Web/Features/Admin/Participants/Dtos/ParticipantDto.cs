@@ -1,6 +1,6 @@
 namespace WeChooz.TechAssessment.Web.Features.Admin.Participants.Dtos;
 
-public record ParticipantListItemDto(
+public record ParticipantDto(
     Guid Id,
     Guid SessionId,
     string LastName,

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Dtos;
+using WeChooz.TechAssessment.Web.Features.Admin.Courses.Mappings;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Requests;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Courses.Endpoints;
@@ -26,20 +27,6 @@ public class GetCourseByIdEndpoint : EndpointBaseAsync
         var course = await _courseService.GetByIdAsync(request.Id, cancellationToken);
         if (course is null)
             return NotFound();
-        var dto = ToDetailDto(course);
-        return Ok(dto);
+        return Ok(course.ToDetailDto());
     }
-
-    private static CourseDetailDto ToDetailDto(Domain.Entities.Course c) => new(
-        c.Id,
-        c.Name,
-        c.ShortDescription,
-        c.LongDescription,
-        c.DurationInDays,
-        c.TargetAudience,
-        c.MaxCapacity,
-        c.TrainerFirstName,
-        c.TrainerLastName,
-        c.CreatedAt,
-        c.UpdatedAt);
 }

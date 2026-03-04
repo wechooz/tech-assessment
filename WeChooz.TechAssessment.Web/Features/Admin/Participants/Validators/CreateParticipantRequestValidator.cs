@@ -7,6 +7,8 @@ public class CreateParticipantRequestValidator : AbstractValidator<CreatePartici
 {
     public CreateParticipantRequestValidator()
     {
+        RuleFor(x => x.SessionId)
+            .NotEmpty().WithMessage("Session is required.");
         RuleFor(x => x.LastName)
             .NotEmpty().WithMessage("Last name is required.")
             .MaximumLength(128);

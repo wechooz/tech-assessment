@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
+using WeChooz.TechAssessment.Web.Cache;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Dtos;
+using WeChooz.TechAssessment.Web.Features.Admin.Courses.Mappings;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Requests;
 using WeChooz.TechAssessment.Web.Filters;
 
@@ -39,21 +41,7 @@ public class CreateCourseEndpoint : EndpointBaseAsync
             request.TrainerFirstName,
             request.TrainerLastName);
         var course = await _courseService.CreateAsync(input, cancellationToken);
-        var dto = ToDetailDto(course);
-        await _outputCacheStore.EvictByTagAsync("public-sessions", cancellationToken);
-        return Created($"_api/admin/courses/{course.Id}", dto);
+        await _outputCacheStore.EvictByTagAsync(CacheTags.PublicSessions, cancellationToken);
+        return Created($"_api/admin/courses/{course.Id}", course.ToDetailDto());
     }
-
-    private static CourseDetailDto ToDetailDto(Domain.Entities.Course c) => new(
-        c.Id,
-        c.Name,
-        c.ShortDescription,
-        c.LongDescription,
-        c.DurationInDays,
-        c.TargetAudience,
-        c.MaxCapacity,
-        c.TrainerFirstName,
-        c.TrainerLastName,
-        c.CreatedAt,
-        c.UpdatedAt);
 }

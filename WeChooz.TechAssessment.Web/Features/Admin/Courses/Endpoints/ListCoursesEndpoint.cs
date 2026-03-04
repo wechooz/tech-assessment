@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Dtos;
+using WeChooz.TechAssessment.Web.Features.Admin.Courses.Mappings;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Courses.Endpoints;
 
@@ -23,15 +24,6 @@ public class ListCoursesEndpoint : EndpointBaseAsync
     public override async Task<ActionResult<IEnumerable<CourseListItemDto>>> HandleAsync(CancellationToken cancellationToken = default)
     {
         var courses = await _courseService.GetAllAsync(cancellationToken);
-        var dtos = courses.Select(c => new CourseListItemDto(
-            c.Id,
-            c.Name,
-            c.ShortDescription,
-            c.DurationInDays,
-            c.TargetAudience,
-            c.MaxCapacity,
-            c.TrainerFirstName,
-            c.TrainerLastName));
-        return Ok(dtos);
+        return Ok(courses.Select(c => c.ToListItemDto()));
     }
 }

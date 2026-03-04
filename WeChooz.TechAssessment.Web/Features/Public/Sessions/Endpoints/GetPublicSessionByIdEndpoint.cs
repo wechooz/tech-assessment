@@ -2,6 +2,7 @@ using Ardalis.ApiEndpoints;
 using Microsoft.AspNetCore.Mvc;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Web.Features.Public.Sessions.Dtos;
+using WeChooz.TechAssessment.Web.Features.Public.Sessions.Mappings;
 using WeChooz.TechAssessment.Web.Features.Public.Sessions.Requests;
 
 namespace WeChooz.TechAssessment.Web.Features.Public.Sessions.Endpoints;
@@ -24,25 +25,6 @@ public class GetPublicSessionByIdEndpoint : EndpointBaseAsync
         var session = await _sessionService.GetByIdAsync(request.Id, cancellationToken);
         if (session is null)
             return NotFound();
-        var course = session.Course;
-        var maxCapacity = course?.MaxCapacity ?? 0;
-        var participantCount = session.Participants?.Count ?? 0;
-        var dto = new PublicSessionDetailDto(
-            session.Id,
-            session.CourseId,
-            course?.Name ?? string.Empty,
-            course?.ShortDescription ?? string.Empty,
-            course?.LongDescription ?? string.Empty,
-            course?.TargetAudience ?? Domain.Enums.TargetAudience.Elu,
-            session.StartDate,
-            course?.DurationInDays ?? 0,
-            session.DeliveryMode,
-            maxCapacity,
-            maxCapacity - participantCount,
-            course?.TrainerFirstName ?? string.Empty,
-            course?.TrainerLastName ?? string.Empty,
-            session.CreatedAt,
-            session.UpdatedAt);
-        return Ok(dto);
+        return Ok(session.ToDetailDto());
     }
 }

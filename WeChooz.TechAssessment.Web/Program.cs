@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.OutputCaching;
+using WeChooz.TechAssessment.Web.Cache;
 using Vite.AspNetCore;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Services;
@@ -77,7 +78,7 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddOutputCache(options =>
 {
     options.AddPolicy("PublicSessions", policyBuilder => policyBuilder
-        .Tag("public-sessions")
+        .Tag(CacheTags.PublicSessions)
         .Expire(TimeSpan.FromMinutes(5))
         .SetVaryByQuery("targetAudience", "deliveryMode", "fromDate", "toDate"));
 });

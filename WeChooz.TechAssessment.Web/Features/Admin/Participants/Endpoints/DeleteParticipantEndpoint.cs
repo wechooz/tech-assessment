@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Web.Features.Admin.Participants.Requests;
+using WeChooz.TechAssessment.Web.Cache;
 using WeChooz.TechAssessment.Web.Filters;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Participants.Endpoints;
@@ -30,7 +31,7 @@ public class DeleteParticipantEndpoint : EndpointBaseAsync
         var deleted = await _participantService.DeleteAsync(request.Id, cancellationToken);
         if (!deleted)
             return NotFound();
-        await _outputCacheStore.EvictByTagAsync("public-sessions", cancellationToken);
+        await _outputCacheStore.EvictByTagAsync(CacheTags.PublicSessions, cancellationToken);
         return NoContent();
     }
 }

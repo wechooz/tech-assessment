@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Web.Features.Admin.Sessions.Dtos;
+using WeChooz.TechAssessment.Web.Features.Admin.Sessions.Mappings;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Sessions.Endpoints;
 
@@ -29,17 +30,7 @@ public class ListSessionsEndpoint : EndpointBaseAsync
         foreach (var s in sessions)
         {
             var count = await _participantRepository.CountBySessionIdAsync(s.Id, cancellationToken);
-            var maxCapacity = s.Course?.MaxCapacity ?? 0;
-            dtos.Add(new SessionListItemDto(
-                s.Id,
-                s.CourseId,
-                s.Course?.Name ?? string.Empty,
-                s.StartDate,
-                s.DeliveryMode,
-                maxCapacity,
-                maxCapacity - count,
-                s.CreatedAt,
-                s.UpdatedAt));
+            dtos.Add(s.ToListItemDto(count));
         }
         return Ok(dtos);
     }

@@ -11,7 +11,7 @@ namespace WeChooz.TechAssessment.Web.Features.Admin.Participants.Endpoints;
 [Authorize(Policy = "FormationOrSales")]
 public class ListParticipantsEndpoint : EndpointBaseAsync
     .WithRequest<ListParticipantsRequest>
-    .WithActionResult<IEnumerable<ParticipantListItemDto>>
+    .WithActionResult<IEnumerable<ParticipantDto>>
 {
     private readonly IParticipantService _participantService;
     private readonly ISessionService _sessionService;
@@ -23,13 +23,13 @@ public class ListParticipantsEndpoint : EndpointBaseAsync
     }
 
     [HttpGet("{sessionId:guid}/participants")]
-    public override async Task<ActionResult<IEnumerable<ParticipantListItemDto>>> HandleAsync(ListParticipantsRequest request, CancellationToken cancellationToken = default)
+    public override async Task<ActionResult<IEnumerable<ParticipantDto>>> HandleAsync(ListParticipantsRequest request, CancellationToken cancellationToken = default)
     {
         var session = await _sessionService.GetByIdAsync(request.SessionId, cancellationToken);
         if (session is null)
             return NotFound();
         var participants = await _participantService.GetBySessionIdAsync(request.SessionId, cancellationToken);
-        var dtos = participants.Select(p => new ParticipantListItemDto(
+        var dtos = participants.Select(p => new ParticipantDto(
             p.Id,
             p.SessionId,
             p.LastName,

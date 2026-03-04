@@ -1,9 +1,5 @@
-using Microsoft.AspNetCore.Mvc;
+using WeChooz.TechAssessment.Web.Common;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Courses.Requests;
 
-public class DeleteCourseRequest
-{
-    [FromRoute]
-    public Guid Id { get; set; }
-}
+public class DeleteCourseRequest : IdRouteRequest { }

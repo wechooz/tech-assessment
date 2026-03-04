@@ -1,9 +1,5 @@
-using Microsoft.AspNetCore.Mvc;
+using WeChooz.TechAssessment.Web.Common;
 
 namespace WeChooz.TechAssessment.Web.Features.Public.Sessions.Requests;
 
-public class GetPublicSessionByIdRequest
-{
-    [FromRoute]
-    public Guid Id { get; set; }
-}
+public class GetPublicSessionByIdRequest : IdRouteRequest { }

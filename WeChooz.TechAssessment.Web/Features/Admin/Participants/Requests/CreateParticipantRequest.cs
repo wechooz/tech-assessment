@@ -1,7 +1,13 @@
+using Microsoft.AspNetCore.Mvc;
+
 namespace WeChooz.TechAssessment.Web.Features.Admin.Participants.Requests;
 
-public record CreateParticipantRequest(
-    string LastName,
-    string FirstName,
-    string Email,
-    string CompanyName);
+public class CreateParticipantRequest
+{
+    [FromRoute]
+    public Guid SessionId { get; set; }
+    public string LastName { get; set; } = string.Empty;
+    public string FirstName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string CompanyName { get; set; } = string.Empty;
+}
