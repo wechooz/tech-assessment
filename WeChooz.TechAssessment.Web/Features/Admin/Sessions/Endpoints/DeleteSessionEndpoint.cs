@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Web.Features.Admin.Sessions.Requests;
+using WeChooz.TechAssessment.Web.Filters;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Sessions.Endpoints;
 
@@ -23,7 +24,7 @@ public class DeleteSessionEndpoint : EndpointBaseAsync
     }
 
     [HttpDelete("{id:guid}")]
-    [ValidateAntiForgeryToken]
+    [ValidateAntiForgeryTokenUnlessDev]
     public override async Task<ActionResult> HandleAsync(DeleteSessionRequest request, CancellationToken cancellationToken = default)
     {
         var deleted = await _sessionService.DeleteAsync(request.Id, cancellationToken);

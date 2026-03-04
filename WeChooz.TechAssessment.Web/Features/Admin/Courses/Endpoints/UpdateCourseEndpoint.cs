@@ -6,6 +6,7 @@ using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Dtos;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Requests;
+using WeChooz.TechAssessment.Web.Filters;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Courses.Endpoints;
 
@@ -25,7 +26,7 @@ public class UpdateCourseEndpoint : EndpointBaseAsync
     }
 
     [HttpPut("{id:guid}")]
-    [ValidateAntiForgeryToken]
+    [ValidateAntiForgeryTokenUnlessDev]
     public override async Task<ActionResult<CourseDetailDto>> HandleAsync(UpdateCourseEndpointRequest request, CancellationToken cancellationToken = default)
     {
         var input = new UpdateCourseInput(

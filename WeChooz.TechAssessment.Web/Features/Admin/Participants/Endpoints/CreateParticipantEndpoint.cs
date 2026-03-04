@@ -6,6 +6,7 @@ using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Web.Features.Admin.Participants.Dtos;
 using WeChooz.TechAssessment.Web.Features.Admin.Participants.Requests;
+using WeChooz.TechAssessment.Web.Filters;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Participants.Endpoints;
 
@@ -25,7 +26,7 @@ public class CreateParticipantEndpoint : EndpointBaseAsync
     }
 
     [HttpPost("{sessionId:guid}/participants")]
-    [ValidateAntiForgeryToken]
+    [ValidateAntiForgeryTokenUnlessDev]
     public override async Task<ActionResult<ParticipantDetailDto>> HandleAsync(CreateParticipantEndpointRequest request, CancellationToken cancellationToken = default)
     {
         var input = new CreateParticipantInput(

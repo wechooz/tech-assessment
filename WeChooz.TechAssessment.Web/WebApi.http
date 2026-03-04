@@ -1,0 +1,235 @@
+@WebApi_HostAddress = https://localhost:7229
+@ApiBase = {{WebApi_HostAddress}}/_api
+
+### Quick Smoke Tests - WeChooz API
+### Admin: login (§5) then call endpoints; cookie auth only.
+
+### --- Public API (no auth) ---
+
+### 1. Health check
+GET {{ApiBase}}/health
+Accept: application/json
+
+> {%
+    client.test("Health - Status 200", function () {
+        client.assert(response.status === 200, "Health endpoint failed");
+        client.assert(response.body?.status === "Healthy", "Health status should be Healthy");
+    });
+%}
+
+### 2. List public sessions (cached)
+GET {{ApiBase}}/public/sessions
+Accept: application/json
+
+### 3. List public sessions with filters
+GET {{ApiBase}}/public/sessions?targetAudience=Elu&deliveryMode=InPerson&fromDate=2025-01-01&toDate=2025-12-31
+Accept: application/json
+
+> {%
+    client.test("Public sessions list - Status 200", function () {
+        client.assert(response.status === 200, "Public sessions endpoint failed");
+    });
+    if (response.status === 200 && response.body && response.body.length >= 0) {
+        client.global.set("PublicSessionId", response.body[0]?.id);
+    }
+%}
+
+### 4. Get public session by id
+GET {{ApiBase}}/public/sessions/{{PublicSessionId}}
+Accept: application/json
+
+> {%
+    client.test("Public session detail - Status 200", function () {
+        client.assert(response.status === 200, "Public session detail failed");
+    });
+%}
+
+### --- Admin API (cookie auth only) ---
+### Login once (§5), then call any admin endpoint; cookie is sent automatically.
+
+### 5. Login (formation or sales)
+# @no-cookie-jar
+POST {{ApiBase}}/admin/login
+Content-Type: application/json
+
+{"login": "formation"}
+
+> {%
+    client.test("Login - Status 200", function () {
+        client.assert(response.status === 200, "Login failed");
+    });
+%}
+
+### 6. List courses
+GET {{ApiBase}}/admin/courses
+Accept: application/json
+
+> {%
+    client.test("List courses - Status 200", function () {
+        client.assert(response.status === 200, "List courses failed");
+    });
+    if (response.status === 200 && response.body && response.body.length > 0) {
+        client.global.set("CourseId", response.body[0].id);
+    }
+%}
+
+### 7. Get course by id
+GET {{ApiBase}}/admin/courses/{{CourseId}}
+Accept: application/json
+
+### 8. Create course
+# @name CreateCourse
+POST {{ApiBase}}/admin/courses
+Content-Type: application/json
+
+{
+  "name": "Smoke Test Course",
+  "shortDescription": "Short",
+  "longDescription": "Long description",
+  "durationInDays": 2,
+  "targetAudience": 0,
+  "maxCapacity": 20,
+  "trainerFirstName": "Jean",
+  "trainerLastName": "Dupont"
+}
+
+> {%
+    client.test("Create course - Status 201", function () {
+        client.assert(response.status === 201, "Create course failed");
+    });
+    const loc = response.headers.valueOf("Location");
+    if (loc) {
+        const id = loc.split("/").pop();
+        client.global.set("CreatedCourseId", id);
+    }
+%}
+
+### 9. Update course
+PUT {{ApiBase}}/admin/courses/{{CreatedCourseId}}
+Content-Type: application/json
+
+{
+  "name": "Smoke Test Course Updated",
+  "shortDescription": "Short",
+  "longDescription": "Long description",
+  "durationInDays": 2,
+  "targetAudience": 0,
+  "maxCapacity": 25,
+  "trainerFirstName": "Jean",
+  "trainerLastName": "Dupont"
+}
+
+> {%
+    client.test("Update course - Status 200", function () {
+        client.assert(response.status === 200, "Update course failed");
+    });
+%}
+
+### 10. List sessions
+GET {{ApiBase}}/admin/sessions
+Accept: application/json
+
+> {%
+    client.test("List sessions - Status 200", function () {
+        client.assert(response.status === 200, "List sessions failed");
+    });
+    if (response.status === 200 && response.body && response.body.length > 0) {
+        client.global.set("SessionId", response.body[0].id);
+    }
+%}
+
+### 11. Get session by id
+GET {{ApiBase}}/admin/sessions/{{SessionId}}
+Accept: application/json
+
+### 12. Create session
+# @name CreateSession
+POST {{ApiBase}}/admin/sessions
+Content-Type: application/json
+
+{
+  "courseId": "{{CreatedCourseId}}",
+  "startDate": "2025-06-01T09:00:00Z",
+  "deliveryMode": 0
+}
+
+> {%
+    client.test("Create session - Status 201", function () {
+        client.assert(response.status === 201, "Create session failed");
+    });
+    const loc = response.headers.valueOf("Location");
+    if (loc) {
+        const id = loc.split("/").pop();
+        client.global.set("CreatedSessionId", id);
+    }
+%}
+
+### 13. Update session
+PUT {{ApiBase}}/admin/sessions/{{CreatedSessionId}}
+Content-Type: application/json
+
+{
+  "courseId": "{{CreatedCourseId}}",
+  "startDate": "2025-06-02T09:00:00Z",
+  "deliveryMode": 1
+}
+
+> {%
+    client.test("Update session - Status 200", function () {
+        client.assert(response.status === 200, "Update session failed");
+    });
+%}
+
+### 14. List participants for a session
+GET {{ApiBase}}/admin/sessions/{{CreatedSessionId}}/participants
+Accept: application/json
+
+### 15. Create participant
+# @name CreateParticipant
+POST {{ApiBase}}/admin/sessions/{{CreatedSessionId}}/participants
+Content-Type: application/json
+
+{
+  "lastName": "Martin",
+  "firstName": "Marie",
+  "email": "marie.martin@example.com",
+  "companyName": "Acme"
+}
+
+> {%
+    client.test("Create participant - Status 201", function () {
+        client.assert(response.status === 201, "Create participant failed");
+    });
+    const loc = response.headers.valueOf("Location");
+    if (loc) {
+        const id = loc.split("/").pop();
+        client.global.set("CreatedParticipantId", id);
+    }
+%}
+
+### 16. Delete participant
+DELETE {{ApiBase}}/admin/sessions/{{CreatedSessionId}}/participants/{{CreatedParticipantId}}
+
+> {%
+    client.test("Delete participant - Status 204", function () {
+        client.assert(response.status === 204, "Delete participant failed");
+    });
+%}
+
+### 17. Delete session
+DELETE {{ApiBase}}/admin/sessions/{{CreatedSessionId}}
+
+> {%
+    client.test("Delete session - Status 204", function () {
+        client.assert(response.status === 204, "Delete session failed");
+    });
+%}
+
+### 18. Delete course
+DELETE {{ApiBase}}/admin/courses/{{CreatedCourseId}}
+
+> {%
+    client.test("Delete course - Status 204", function () {
+        client.assert(response.status === 204, "Delete course failed");
+    });
+%}

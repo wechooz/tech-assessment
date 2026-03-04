@@ -6,6 +6,7 @@ using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Dtos;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Requests;
+using WeChooz.TechAssessment.Web.Filters;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Courses.Endpoints;
 
@@ -25,7 +26,7 @@ public class CreateCourseEndpoint : EndpointBaseAsync
     }
 
     [HttpPost]
-    [ValidateAntiForgeryToken]
+    [ValidateAntiForgeryTokenUnlessDev]
     public override async Task<ActionResult<CourseDetailDto>> HandleAsync([FromBody] CreateCourseRequest request, CancellationToken cancellationToken = default)
     {
         var input = new CreateCourseInput(

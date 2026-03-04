@@ -36,7 +36,13 @@ builder.Services.Configure<RazorViewEngineOptions>(options =>
 {
     options.ViewLocationFormats.Add("/{1}/_Views/{0}" + RazorViewEngine.ViewExtension);
 });
-builder.Services.AddAuthentication("Cookies")
+builder.Services.AddAuthentication(options =>
+{
+    options.RequireAuthenticatedSignIn = false;
+    options.DefaultAuthenticateScheme = "Cookies";
+    options.DefaultSignInScheme = "Cookies";
+    options.DefaultChallengeScheme = "Cookies";
+})
     .AddCookie("Cookies", options =>
     {
         options.Cookie.Name = "AspireAuthCookie";

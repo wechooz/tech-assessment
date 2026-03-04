@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Web.Features.Admin.Courses.Requests;
+using WeChooz.TechAssessment.Web.Filters;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Courses.Endpoints;
 
@@ -23,7 +24,7 @@ public class DeleteCourseEndpoint : EndpointBaseAsync
     }
 
     [HttpDelete("{id:guid}")]
-    [ValidateAntiForgeryToken]
+    [ValidateAntiForgeryTokenUnlessDev]
     public override async Task<ActionResult> HandleAsync(DeleteCourseRequest request, CancellationToken cancellationToken = default)
     {
         var deleted = await _courseService.DeleteAsync(request.Id, cancellationToken);

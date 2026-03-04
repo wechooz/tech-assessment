@@ -6,6 +6,7 @@ using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Web.Features.Admin.Sessions.Dtos;
 using WeChooz.TechAssessment.Web.Features.Admin.Sessions.Requests;
+using WeChooz.TechAssessment.Web.Filters;
 
 namespace WeChooz.TechAssessment.Web.Features.Admin.Sessions.Endpoints;
 
@@ -25,7 +26,7 @@ public class UpdateSessionEndpoint : EndpointBaseAsync
     }
 
     [HttpPut("{id:guid}")]
-    [ValidateAntiForgeryToken]
+    [ValidateAntiForgeryTokenUnlessDev]
     public override async Task<ActionResult<SessionDetailDto>> HandleAsync(UpdateSessionEndpointRequest request, CancellationToken cancellationToken = default)
     {
         var input = new UpdateSessionInput(request.CourseId, request.StartDate, request.DeliveryMode);
