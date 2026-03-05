@@ -226,7 +226,7 @@ DELETE {{ApiBase}}/admin/sessions/{{CreatedSessionId}}
 %}
 
 ### 18. Delete course
-DELETE {{ApiBase}}/admin/courses/{{CreatedCourseId}}
+DELETE {{ApiBase}}/admin/courses/6ab8d8b1-09aa-4f8d-8f80-237d486518bd
 
 > {%
     client.test("Delete course - Status 204", function () {
