@@ -31,8 +31,10 @@ public class UpdateSessionEndpoint : EndpointBaseAsync
     [ValidateAntiForgeryTokenUnlessDev]
     public override async Task<ActionResult<SessionDetailDto>> HandleAsync([FromBody] UpdateSessionRequest request, CancellationToken cancellationToken = default)
     {
+        if (!Guid.TryParse(HttpContext.Request.RouteValues["id"]?.ToString(), out var id))
+            return BadRequest();
         var input = new UpdateSessionInput(request.CourseId, request.StartDate, request.DeliveryMode);
-        var session = await _sessionService.UpdateAsync(request.Id, input, cancellationToken);
+        var session = await _sessionService.UpdateAsync(id, input, cancellationToken);
         if (session is null)
             return NotFound();
         await _outputCacheStore.EvictByTagAsync(CacheTags.PublicSessions, cancellationToken);

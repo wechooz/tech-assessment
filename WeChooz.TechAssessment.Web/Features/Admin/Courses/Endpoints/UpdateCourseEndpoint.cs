@@ -31,6 +31,8 @@ public class UpdateCourseEndpoint : EndpointBaseAsync
     [ValidateAntiForgeryTokenUnlessDev]
     public override async Task<ActionResult<CourseDetailDto>> HandleAsync([FromBody] UpdateCourseRequest request, CancellationToken cancellationToken = default)
     {
+        if (!Guid.TryParse(HttpContext.Request.RouteValues["id"]?.ToString(), out var id))
+            return BadRequest();
         var input = new UpdateCourseInput(
             request.Name,
             request.ShortDescription,
@@ -40,7 +42,7 @@ public class UpdateCourseEndpoint : EndpointBaseAsync
             request.MaxCapacity,
             request.TrainerFirstName,
             request.TrainerLastName);
-        var course = await _courseService.UpdateAsync(request.Id, input, cancellationToken);
+        var course = await _courseService.UpdateAsync(id, input, cancellationToken);
         if (course is null)
             return NotFound();
         await _outputCacheStore.EvictByTagAsync(CacheTags.PublicSessions, cancellationToken);

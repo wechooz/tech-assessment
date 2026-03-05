@@ -10,6 +10,7 @@ public interface ISessionRepository
     Task<IReadOnlyList<Session>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Session>> GetAllWithCourseAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Session>> GetAllWithCourseFilteredAsync(TargetAudience? targetAudience, DeliveryMode? deliveryMode, DateTime? fromDate, DateTime? toDate, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Session>> GetByCourseIdAsync(Guid courseId, CancellationToken cancellationToken = default);
     Task<Session> AddAsync(Session session, CancellationToken cancellationToken = default);
     Task UpdateAsync(Session session, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);

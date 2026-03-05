@@ -9,12 +9,13 @@ namespace WeChooz.TechAssessment.Tests;
 public class CourseServiceTests
 {
     private readonly Mock<ICourseRepository> _courseRepo = new();
+    private readonly Mock<ISessionRepository> _sessionRepo = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly CourseService _sut;
 
     public CourseServiceTests()
     {
-        _sut = new CourseService(_courseRepo.Object, _unitOfWork.Object);
+        _sut = new CourseService(_courseRepo.Object,_sessionRepo.Object, _unitOfWork.Object);
     }
 
     private static CreateCourseInput ValidCreateInput() => new(

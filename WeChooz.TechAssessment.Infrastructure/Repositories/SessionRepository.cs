@@ -28,6 +28,9 @@ public sealed class SessionRepository : ISessionRepository
     public async Task<IReadOnlyList<Session>> GetAllAsync(CancellationToken cancellationToken = default) =>
         await _context.Sessions.AsNoTracking().ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Session>> GetByCourseIdAsync(Guid courseId, CancellationToken cancellationToken = default) =>
+        await _context.Sessions.Where(s => s.CourseId == courseId).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Session>> GetAllWithCourseAsync(CancellationToken cancellationToken = default) =>
         await _context.Sessions
             .AsNoTracking()

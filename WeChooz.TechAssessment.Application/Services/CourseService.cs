@@ -7,11 +7,13 @@ namespace WeChooz.TechAssessment.Application.Services;
 public class CourseService : ICourseService
 {
     private readonly ICourseRepository _courseRepository;
+    private readonly ISessionRepository _sessionRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public CourseService(ICourseRepository courseRepository, IUnitOfWork unitOfWork)
+    public CourseService(ICourseRepository courseRepository, ISessionRepository sessionRepository, IUnitOfWork unitOfWork)
     {
         _courseRepository = courseRepository;
+        _sessionRepository = sessionRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -71,6 +73,12 @@ public class CourseService : ICourseService
         var course = await _courseRepository.GetByIdAsync(id, cancellationToken);
         if (course is null)
             return false;
+
+        // Delete linked sessions first (participants cascade via the Session → Participants FK).
+        var sessions = await _sessionRepository.GetByCourseIdAsync(id, cancellationToken);
+        foreach (var session in sessions)
+            await _sessionRepository.DeleteAsync(session.Id, cancellationToken);
+
         await _courseRepository.DeleteAsync(id, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return true;
