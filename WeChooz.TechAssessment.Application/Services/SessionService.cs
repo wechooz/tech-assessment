@@ -1,3 +1,4 @@
+using WeChooz.TechAssessment.Application.Exceptions;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Domain.Entities;
@@ -40,7 +41,7 @@ public class SessionService : ISessionService
     {
         var course = await _courseRepository.GetByIdAsync(input.CourseId, cancellationToken);
         if (course is null)
-            throw new ArgumentException("Course not found.", nameof(input.CourseId));
+            throw new NotFoundException("Course not found.");
 
         var now = DateTime.UtcNow;
         var session = new Session
@@ -65,7 +66,7 @@ public class SessionService : ISessionService
 
         var course = await _courseRepository.GetByIdAsync(input.CourseId, cancellationToken);
         if (course is null)
-            throw new ArgumentException("Course not found.", nameof(input.CourseId));
+            throw new NotFoundException("Course not found.");
 
         session.CourseId = input.CourseId;
         session.StartDate = input.StartDate;

@@ -16,6 +16,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { notifications } from "@mantine/notifications";
 import { IconEdit, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { createCourse, deleteCourse, listCourses, updateCourse } from "../api";
@@ -45,26 +46,23 @@ function audienceLabel(a: TargetAudience) {
 export default function CoursesPage() {
   const [courses, setCourses] = useState<CourseListItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Modal state
   const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CourseFormValues>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
 
-  // Delete confirm state
   const [deleteTarget, setDeleteTarget] = useState<CourseListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   async function load() {
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       setCourses(await listCourses());
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Erreur de chargement");
+      setLoadError(e instanceof Error ? e.message : "Erreur de chargement");
     } finally {
       setLoading(false);
     }
@@ -75,7 +73,6 @@ export default function CoursesPage() {
   function openCreate() {
     setEditingId(null);
     setForm(EMPTY_FORM);
-    setFormError(null);
     openModal();
   }
 
@@ -91,28 +88,31 @@ export default function CoursesPage() {
       trainerFirstName: c.trainerFirstName,
       trainerLastName: c.trainerLastName,
     });
-    setFormError(null);
     openModal();
   }
 
   async function handleSave() {
-    if (!form.name.trim()) { setFormError("Le nom est requis."); return; }
+    if (!form.name.trim()) {
+      notifications.show({ color: "red", title: "Champ requis", message: "Le nom est requis." });
+      return;
+    }
     if (!form.trainerFirstName.trim() || !form.trainerLastName.trim()) {
-      setFormError("Le prénom et le nom du formateur sont requis.");
+      notifications.show({ color: "red", title: "Champ requis", message: "Le prénom et le nom du formateur sont requis." });
       return;
     }
     setSaving(true);
-    setFormError(null);
     try {
       if (editingId) {
         await updateCourse(editingId, form);
+        notifications.show({ color: "green", title: "Succès", message: "Formation modifiée." });
       } else {
         await createCourse(form);
+        notifications.show({ color: "green", title: "Succès", message: "Formation créée." });
       }
       closeModal();
       void load();
     } catch (e: unknown) {
-      setFormError(e instanceof Error ? e.message : "Erreur lors de l'enregistrement");
+      notifications.show({ color: "red", title: "Erreur", message: e instanceof Error ? e.message : "Erreur lors de l'enregistrement" });
     } finally {
       setSaving(false);
     }
@@ -124,9 +124,10 @@ export default function CoursesPage() {
     try {
       await deleteCourse(deleteTarget.id);
       setDeleteTarget(null);
+      notifications.show({ color: "green", title: "Succès", message: `"${deleteTarget.name}" supprimée.` });
       void load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Erreur lors de la suppression");
+      notifications.show({ color: "red", title: "Erreur", message: e instanceof Error ? e.message : "Erreur lors de la suppression" });
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -143,9 +144,9 @@ export default function CoursesPage() {
       </Group>
 
       {loading && <Loader />}
-      {error && <Text c="red">{error}</Text>}
+      {loadError && <Text c="red">{loadError}</Text>}
 
-      {!loading && !error && (
+      {!loading && !loadError && (
         <Table striped highlightOnHover withTableBorder withColumnBorders>
           <Table.Thead>
             <Table.Tr>
@@ -205,7 +206,6 @@ export default function CoursesPage() {
         size="lg"
       >
         <Stack gap="sm">
-          {formError && <Text c="red" size="sm">{formError}</Text>}
           <TextInput
             label="Nom"
             required

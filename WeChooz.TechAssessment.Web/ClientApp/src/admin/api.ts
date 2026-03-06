@@ -12,7 +12,20 @@ import type {
 
 const BASE = "/_api/admin";
 
-/** Centralised fetch wrapper: throws on non-2xx, redirects to /admin/login on 401. */
+/** Typed error thrown by the request wrapper for any non-2xx response. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    /** Per-field validation errors from a 400 ProblemDetails response. */
+    public readonly errors?: Record<string, string[]>,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+/** Centralised fetch wrapper: throws ApiError on non-2xx, redirects to /admin/login on 401. */
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
@@ -24,11 +37,12 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   });
   if (res.status === 401) {
     window.location.href = "/admin/login";
-    throw new Error("Unauthorized");
+    throw new ApiError("Unauthorized", 401);
   }
   if (!res.ok) {
-    const text = await res.text().catch(() => res.statusText);
-    throw new Error(text || `HTTP ${res.status}`);
+    const body = await res.json().catch(() => null) as { title?: string; detail?: string; errors?: Record<string, string[]> } | null;
+    const message = body?.detail ?? body?.title ?? `HTTP ${res.status}`;
+    throw new ApiError(message, res.status, body?.errors);
   }
   if (res.status === 204) return undefined as unknown as T;
   return res.json() as Promise<T>;

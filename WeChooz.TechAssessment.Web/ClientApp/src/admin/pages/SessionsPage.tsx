@@ -14,6 +14,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { notifications } from "@mantine/notifications";
 import { IconEdit, IconEye, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -47,20 +48,19 @@ export default function SessionsPage() {
   const [sessions, setSessions] = useState<SessionListItem[]>([]);
   const [courses, setCourses] = useState<CourseListItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<SessionFormValues>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<SessionListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   async function load() {
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const [s, c] = await Promise.all([
         listSessions(),
@@ -69,7 +69,7 @@ export default function SessionsPage() {
       setSessions(s);
       setCourses(c);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Erreur de chargement");
+      setLoadError(e instanceof Error ? e.message : "Erreur de chargement");
     } finally {
       setLoading(false);
     }
@@ -80,7 +80,6 @@ export default function SessionsPage() {
   function openCreate() {
     setEditingId(null);
     setForm(EMPTY_FORM);
-    setFormError(null);
     openModal();
   }
 
@@ -91,25 +90,31 @@ export default function SessionsPage() {
       startDate: s.startDate.slice(0, 10),
       deliveryMode: s.deliveryMode,
     });
-    setFormError(null);
     openModal();
   }
 
   async function handleSave() {
-    if (!form.courseId) { setFormError("Veuillez sélectionner une formation."); return; }
-    if (!form.startDate) { setFormError("La date de début est requise."); return; }
+    if (!form.courseId) {
+      notifications.show({ color: "red", title: "Champ requis", message: "Veuillez sélectionner une formation." });
+      return;
+    }
+    if (!form.startDate) {
+      notifications.show({ color: "red", title: "Champ requis", message: "La date de début est requise." });
+      return;
+    }
     setSaving(true);
-    setFormError(null);
     try {
       if (editingId) {
         await updateSession(editingId, form);
+        notifications.show({ color: "green", title: "Succès", message: "Session modifiée." });
       } else {
         await createSession(form);
+        notifications.show({ color: "green", title: "Succès", message: "Session créée." });
       }
       closeModal();
       void load();
     } catch (e: unknown) {
-      setFormError(e instanceof Error ? e.message : "Erreur lors de l'enregistrement");
+      notifications.show({ color: "red", title: "Erreur", message: e instanceof Error ? e.message : "Erreur lors de l'enregistrement" });
     } finally {
       setSaving(false);
     }
@@ -120,10 +125,11 @@ export default function SessionsPage() {
     setDeleting(true);
     try {
       await deleteSession(deleteTarget.id);
+      notifications.show({ color: "green", title: "Succès", message: "Session supprimée." });
       setDeleteTarget(null);
       void load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Erreur lors de la suppression");
+      notifications.show({ color: "red", title: "Erreur", message: e instanceof Error ? e.message : "Erreur lors de la suppression" });
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -144,9 +150,9 @@ export default function SessionsPage() {
       </Group>
 
       {loading && <Loader />}
-      {error && <Text c="red">{error}</Text>}
+      {loadError && <Text c="red">{loadError}</Text>}
 
-      {!loading && !error && (
+      {!loading && !loadError && (
         <Table striped highlightOnHover withTableBorder withColumnBorders>
           <Table.Thead>
             <Table.Tr>
@@ -220,7 +226,6 @@ export default function SessionsPage() {
         size="md"
       >
         <Stack gap="sm">
-          {formError && <Text c="red" size="sm">{formError}</Text>}
           <Select
             label="Formation"
             required

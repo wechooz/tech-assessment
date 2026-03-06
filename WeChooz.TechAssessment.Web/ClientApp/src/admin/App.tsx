@@ -1,5 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import "@mantine/core/styles.css";
+import { Notifications } from "@mantine/notifications";
+import "@mantine/notifications/styles.css";
 import type { ReactNode } from "react";
 import { Navigate, Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
@@ -55,6 +57,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <MantineProvider>
+      <Notifications position="top-right" />
       <Router basename="/admin">
         <AuthProvider>
           <AppRoutes />

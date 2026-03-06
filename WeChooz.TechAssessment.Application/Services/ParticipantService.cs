@@ -1,3 +1,4 @@
+using WeChooz.TechAssessment.Application.Exceptions;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Domain.Entities;
@@ -34,12 +35,12 @@ public class ParticipantService : IParticipantService
     {
         var session = await _sessionRepository.GetByIdWithCourseAsync(sessionId, cancellationToken);
         if (session is null)
-            throw new KeyNotFoundException("Session not found.");
+            throw new NotFoundException("Session not found.");
 
         var count = await _participantRepository.CountBySessionIdAsync(sessionId, cancellationToken);
         var maxCapacity = session.Course?.MaxCapacity ?? 0;
         if (count >= maxCapacity)
-            throw new InvalidOperationException("Session is full.");
+            throw new ConflictException("Session is full.");
 
         var participant = new Participant
         {

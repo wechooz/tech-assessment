@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
+using WeChooz.TechAssessment.Application.Exceptions;
 
 namespace WeChooz.TechAssessment.Web.Middleware;
 
@@ -60,6 +61,20 @@ public sealed class ExceptionHandlerMiddleware
 
         return ex switch
         {
+            NotFoundException => new ProblemDetails
+            {
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                Title = "Not Found",
+                Status = (int)HttpStatusCode.NotFound,
+                Detail = ex.Message
+            },
+            ConflictException => new ProblemDetails
+            {
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                Title = "Conflict",
+                Status = (int)HttpStatusCode.Conflict,
+                Detail = ex.Message
+            },
             ArgumentException or ArgumentNullException => new ProblemDetails
             {
                 Type = "https://tools.ietf.org/html/rfc7231#section-6.5.1",
@@ -76,7 +91,7 @@ public sealed class ExceptionHandlerMiddleware
             },
             KeyNotFoundException => new ProblemDetails
             {
-                Type = "https://tools.ietf.org/html/rfc7231#section-6.5.4",
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.5",
                 Title = "Not Found",
                 Status = (int)HttpStatusCode.NotFound,
                 Detail = ex.Message

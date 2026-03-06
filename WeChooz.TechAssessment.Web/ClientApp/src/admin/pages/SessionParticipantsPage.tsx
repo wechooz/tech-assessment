@@ -13,6 +13,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { notifications } from "@mantine/notifications";
 import { IconArrowLeft, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -38,12 +39,11 @@ export default function SessionParticipantsPage() {
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure(false);
   const [form, setForm] = useState<ParticipantFormValues>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<Participant | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -51,13 +51,13 @@ export default function SessionParticipantsPage() {
   async function load() {
     if (!id) return;
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const [s, p] = await Promise.all([getSession(id), listParticipants(id)]);
       setSession(s);
       setParticipants(p);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Erreur de chargement");
+      setLoadError(e instanceof Error ? e.message : "Erreur de chargement");
     } finally {
       setLoading(false);
     }
@@ -67,28 +67,27 @@ export default function SessionParticipantsPage() {
 
   function openAdd() {
     setForm(EMPTY_FORM);
-    setFormError(null);
     openModal();
   }
 
   async function handleSave() {
     if (!id) return;
     if (!form.lastName.trim() || !form.firstName.trim()) {
-      setFormError("Le prénom et le nom sont requis.");
+      notifications.show({ color: "red", title: "Champ requis", message: "Le prénom et le nom sont requis." });
       return;
     }
     if (!form.email.trim()) {
-      setFormError("L'email est requis.");
+      notifications.show({ color: "red", title: "Champ requis", message: "L'email est requis." });
       return;
     }
     setSaving(true);
-    setFormError(null);
     try {
       await createParticipant(id, form);
+      notifications.show({ color: "green", title: "Succès", message: "Participant ajouté." });
       closeModal();
       void load();
     } catch (e: unknown) {
-      setFormError(e instanceof Error ? e.message : "Erreur lors de l'enregistrement");
+      notifications.show({ color: "red", title: "Erreur", message: e instanceof Error ? e.message : "Erreur lors de l'enregistrement" });
     } finally {
       setSaving(false);
     }
@@ -99,10 +98,11 @@ export default function SessionParticipantsPage() {
     setDeleting(true);
     try {
       await deleteParticipant(id, deleteTarget.id);
+      notifications.show({ color: "green", title: "Succès", message: `${deleteTarget.firstName} ${deleteTarget.lastName} retiré(e).` });
       setDeleteTarget(null);
       void load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Erreur lors de la suppression");
+      notifications.show({ color: "red", title: "Erreur", message: e instanceof Error ? e.message : "Erreur lors de la suppression" });
       setDeleteTarget(null);
     } finally {
       setDeleting(false);
@@ -150,9 +150,9 @@ export default function SessionParticipantsPage() {
       </Group>
 
       {loading && <Loader />}
-      {error && <Text c="red">{error}</Text>}
+      {loadError && <Text c="red">{loadError}</Text>}
 
-      {!loading && !error && (
+      {!loading && !loadError && (
         <Table striped highlightOnHover withTableBorder withColumnBorders>
           <Table.Thead>
             <Table.Tr>
@@ -194,7 +194,6 @@ export default function SessionParticipantsPage() {
       {/* Add participant modal */}
       <Modal opened={modalOpened} onClose={closeModal} title="Ajouter un participant" size="md">
         <Stack gap="sm">
-          {formError && <Text c="red" size="sm">{formError}</Text>}
           <Group grow>
             <TextInput
               label="Nom"
