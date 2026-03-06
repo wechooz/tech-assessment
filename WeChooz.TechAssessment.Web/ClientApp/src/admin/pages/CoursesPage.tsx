@@ -6,6 +6,7 @@ import {
   Loader,
   Modal,
   NumberInput,
+  Pagination,
   Select,
   Stack,
   Table,
@@ -43,8 +44,12 @@ function audienceLabel(a: TargetAudience) {
   return a === "Elu" ? "Élu" : "Président CSE";
 }
 
+const PAGE_SIZE = 20;
+
 export default function CoursesPage() {
   const [courses, setCourses] = useState<CourseListItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -56,11 +61,13 @@ export default function CoursesPage() {
   const [deleteTarget, setDeleteTarget] = useState<CourseListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  async function load() {
+  async function load(p = page) {
     setLoading(true);
     setLoadError(null);
     try {
-      setCourses(await listCourses());
+      const result = await listCourses(p, PAGE_SIZE);
+      setCourses(result.items);
+      setTotal(result.total);
     } catch (e: unknown) {
       setLoadError(e instanceof Error ? e.message : "Erreur de chargement");
     } finally {
@@ -68,7 +75,7 @@ export default function CoursesPage() {
     }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(page); }, [page]);
 
   function openCreate() {
     setEditingId(null);
@@ -110,7 +117,7 @@ export default function CoursesPage() {
         notifications.show({ color: "green", title: "Succès", message: "Formation créée." });
       }
       closeModal();
-      void load();
+      void load(page);
     } catch (e: unknown) {
       notifications.show({ color: "red", title: "Erreur", message: e instanceof Error ? e.message : "Erreur lors de l'enregistrement" });
     } finally {
@@ -125,7 +132,10 @@ export default function CoursesPage() {
       await deleteCourse(deleteTarget.id);
       setDeleteTarget(null);
       notifications.show({ color: "green", title: "Succès", message: `"${deleteTarget.name}" supprimée.` });
-      void load();
+      // If we deleted the last item on a page > 1, go back one page
+      const newPage = courses.length === 1 && page > 1 ? page - 1 : page;
+      setPage(newPage);
+      void load(newPage);
     } catch (e: unknown) {
       notifications.show({ color: "red", title: "Erreur", message: e instanceof Error ? e.message : "Erreur lors de la suppression" });
       setDeleteTarget(null);
@@ -196,6 +206,16 @@ export default function CoursesPage() {
             ))}
           </Table.Tbody>
         </Table>
+      )}
+
+      {!loading && !loadError && total > PAGE_SIZE && (
+        <Group justify="center">
+          <Pagination
+            total={Math.ceil(total / PAGE_SIZE)}
+            value={page}
+            onChange={setPage}
+          />
+        </Group>
       )}
 
       {/* Create / Edit modal */}

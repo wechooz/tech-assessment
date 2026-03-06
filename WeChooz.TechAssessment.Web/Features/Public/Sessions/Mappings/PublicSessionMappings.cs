@@ -27,10 +27,11 @@ internal static class PublicSessionMappings
             s.UpdatedAt);
     }
 
-    internal static PublicSessionListItemDto ToListItemDto(this Domain.Entities.Session s, int participantCount)
+    internal static PublicSessionListItemDto ToListItemDto(this Domain.Entities.Session s)
     {
         var course = s.Course;
         var maxCapacity = course?.MaxCapacity ?? 0;
+        var participantCount = s.Participants?.Count ?? 0;
         return new PublicSessionListItemDto(
             s.Id,
             s.CourseId,

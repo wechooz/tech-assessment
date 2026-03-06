@@ -22,6 +22,11 @@ public class CourseService : ICourseService
         return await _courseRepository.GetAllAsync(cancellationToken);
     }
 
+    public async Task<PagedResult<Course>> GetPagedAsync(int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        return await _courseRepository.GetPagedAsync(page, pageSize, cancellationToken);
+    }
+
     public async Task<Course?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _courseRepository.GetByIdAsync(id, cancellationToken);

@@ -53,7 +53,9 @@ builder.Services.AddAuthentication(options =>
         options.Cookie.Name = "AspireAuthCookie";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Strict;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SecurePolicy = builder.Environment.IsProduction()
+            ? CookieSecurePolicy.Always
+            : CookieSecurePolicy.SameAsRequest;
     });
 builder.Services.AddAuthorization(options =>
 {

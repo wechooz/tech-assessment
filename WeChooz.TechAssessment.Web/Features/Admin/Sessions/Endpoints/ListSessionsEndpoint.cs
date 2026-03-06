@@ -2,6 +2,8 @@ using Ardalis.ApiEndpoints;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WeChooz.TechAssessment.Application.Interfaces;
+using WeChooz.TechAssessment.Application.Models;
+using WeChooz.TechAssessment.Web.Common;
 using WeChooz.TechAssessment.Web.Features.Admin.Sessions.Dtos;
 using WeChooz.TechAssessment.Web.Features.Admin.Sessions.Mappings;
 
@@ -10,28 +12,27 @@ namespace WeChooz.TechAssessment.Web.Features.Admin.Sessions.Endpoints;
 [Route("_api/admin/sessions")]
 [Authorize(Policy = "FormationOrSales")]
 public class ListSessionsEndpoint : EndpointBaseAsync
-    .WithoutRequest
-    .WithActionResult<IEnumerable<SessionListItemDto>>
+    .WithRequest<PagedRequest>
+    .WithActionResult<PagedResult<SessionListItemDto>>
 {
     private readonly ISessionService _sessionService;
-    private readonly IParticipantRepository _participantRepository;
 
-    public ListSessionsEndpoint(ISessionService sessionService, IParticipantRepository participantRepository)
+    public ListSessionsEndpoint(ISessionService sessionService)
     {
         _sessionService = sessionService;
-        _participantRepository = participantRepository;
     }
 
     [HttpGet]
-    public override async Task<ActionResult<IEnumerable<SessionListItemDto>>> HandleAsync(CancellationToken cancellationToken = default)
+    public override async Task<ActionResult<PagedResult<SessionListItemDto>>> HandleAsync(
+        [FromQuery] PagedRequest request,
+        CancellationToken cancellationToken = default)
     {
-        var sessions = await _sessionService.GetAllAsync(cancellationToken);
-        var dtos = new List<SessionListItemDto>();
-        foreach (var s in sessions)
-        {
-            var count = await _participantRepository.CountBySessionIdAsync(s.Id, cancellationToken);
-            dtos.Add(s.ToListItemDto(count));
-        }
-        return Ok(dtos);
+        var result = await _sessionService.GetPagedAsync(request.Page, request.PageSize, cancellationToken);
+        var dto = new PagedResult<SessionListItemDto>(
+            result.Items.Select(s => s.ToListItemDto()).ToList(),
+            result.Total,
+            result.Page,
+            result.PageSize);
+        return Ok(dto);
     }
 }

@@ -14,12 +14,10 @@ public class ListPublicSessionsEndpoint : EndpointBaseAsync
     .WithActionResult<IEnumerable<PublicSessionListItemDto>>
 {
     private readonly ISessionService _sessionService;
-    private readonly IParticipantRepository _participantRepository;
 
-    public ListPublicSessionsEndpoint(ISessionService sessionService, IParticipantRepository participantRepository)
+    public ListPublicSessionsEndpoint(ISessionService sessionService)
     {
         _sessionService = sessionService;
-        _participantRepository = participantRepository;
     }
 
     [HttpGet]
@@ -32,12 +30,6 @@ public class ListPublicSessionsEndpoint : EndpointBaseAsync
             request.FromDate,
             request.ToDate,
             cancellationToken);
-        var dtos = new List<PublicSessionListItemDto>();
-        foreach (var s in sessions)
-        {
-            var count = await _participantRepository.CountBySessionIdAsync(s.Id, cancellationToken);
-            dtos.Add(s.ToListItemDto(count));
-        }
-        return Ok(dtos);
+        return Ok(sessions.Select(s => s.ToListItemDto()));
     }
 }

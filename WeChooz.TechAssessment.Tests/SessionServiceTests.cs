@@ -1,3 +1,4 @@
+using WeChooz.TechAssessment.Application.Exceptions;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Application.Services;
@@ -46,6 +47,23 @@ public class SessionServiceTests
         var result = await _sut.GetAllAsync();
 
         Assert.Single(result);
+    }
+
+    // ── GetPagedAsync ────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetPagedAsync_ReturnsPagedResult()
+    {
+        var sessions = new List<Session> { new() { Id = Guid.NewGuid() }, new() { Id = Guid.NewGuid() } };
+        var paged = new PagedResult<Session>(sessions, 25, 2, 10);
+        _sessionRepo.Setup(r => r.GetPagedWithCourseAsync(2, 10, default)).ReturnsAsync(paged);
+
+        var result = await _sut.GetPagedAsync(2, 10);
+
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal(25, result.Total);
+        Assert.Equal(2, result.Page);
+        Assert.Equal(10, result.PageSize);
     }
 
     // ── GetFilteredAsync ─────────────────────────────────────────────────────
@@ -134,11 +152,11 @@ public class SessionServiceTests
     }
 
     [Fact]
-    public async Task CreateAsync_ThrowsArgumentException_WhenCourseNotFound()
+    public async Task CreateAsync_ThrowsNotFoundException_WhenCourseNotFound()
     {
         _courseRepo.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), default)).ReturnsAsync((Course?)null);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _sut.CreateAsync(ValidCreateInput()));
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.CreateAsync(ValidCreateInput()));
 
         _sessionRepo.Verify(r => r.AddAsync(It.IsAny<Session>(), default), Times.Never);
         _unitOfWork.Verify(u => u.SaveChangesAsync(default), Times.Never);
@@ -189,13 +207,13 @@ public class SessionServiceTests
     }
 
     [Fact]
-    public async Task UpdateAsync_ThrowsArgumentException_WhenCourseNotFound()
+    public async Task UpdateAsync_ThrowsNotFoundException_WhenCourseNotFound()
     {
         var sessionId = Guid.NewGuid();
         _sessionRepo.Setup(r => r.GetByIdAsync(sessionId, default)).ReturnsAsync(new Session { Id = sessionId });
         _courseRepo.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), default)).ReturnsAsync((Course?)null);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _sut.UpdateAsync(sessionId, ValidUpdateInput()));
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.UpdateAsync(sessionId, ValidUpdateInput()));
 
         _unitOfWork.Verify(u => u.SaveChangesAsync(default), Times.Never);
     }

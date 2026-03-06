@@ -1,3 +1,4 @@
+using WeChooz.TechAssessment.Application.Exceptions;
 using WeChooz.TechAssessment.Application.Interfaces;
 using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Application.Services;
@@ -96,24 +97,24 @@ public class ParticipantServiceTests
     }
 
     [Fact]
-    public async Task CreateAsync_ThrowsKeyNotFoundException_WhenSessionNotFound()
+    public async Task CreateAsync_ThrowsNotFoundException_WhenSessionNotFound()
     {
         _sessionRepo.Setup(r => r.GetByIdWithCourseAsync(It.IsAny<Guid>(), default)).ReturnsAsync((Session?)null);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => _sut.CreateAsync(Guid.NewGuid(), ValidInput()));
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.CreateAsync(Guid.NewGuid(), ValidInput()));
 
         _participantRepo.Verify(r => r.AddAsync(It.IsAny<Participant>(), default), Times.Never);
         _unitOfWork.Verify(u => u.SaveChangesAsync(default), Times.Never);
     }
 
     [Fact]
-    public async Task CreateAsync_ThrowsInvalidOperationException_WhenSessionIsFull()
+    public async Task CreateAsync_ThrowsConflictException_WhenSessionIsFull()
     {
         var session = SessionWithCapacity(5);
         _sessionRepo.Setup(r => r.GetByIdWithCourseAsync(session.Id, default)).ReturnsAsync(session);
         _participantRepo.Setup(r => r.CountBySessionIdAsync(session.Id, default)).ReturnsAsync(5);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<ConflictException>(
             () => _sut.CreateAsync(session.Id, ValidInput()));
 
         Assert.Equal("Session is full.", ex.Message);
@@ -122,13 +123,13 @@ public class ParticipantServiceTests
     }
 
     [Fact]
-    public async Task CreateAsync_ThrowsInvalidOperationException_WhenAtMaxCapacity()
+    public async Task CreateAsync_ThrowsConflictException_WhenAtMaxCapacity()
     {
         var session = SessionWithCapacity(1);
         _sessionRepo.Setup(r => r.GetByIdWithCourseAsync(session.Id, default)).ReturnsAsync(session);
         _participantRepo.Setup(r => r.CountBySessionIdAsync(session.Id, default)).ReturnsAsync(1);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.CreateAsync(session.Id, ValidInput()));
+        await Assert.ThrowsAsync<ConflictException>(() => _sut.CreateAsync(session.Id, ValidInput()));
     }
 
     [Fact]

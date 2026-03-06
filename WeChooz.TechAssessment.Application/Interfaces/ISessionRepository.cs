@@ -1,3 +1,4 @@
+using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Domain.Entities;
 using WeChooz.TechAssessment.Domain.Enums;
 
@@ -9,6 +10,7 @@ public interface ISessionRepository
     Task<Session?> GetByIdWithCourseAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Session>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Session>> GetAllWithCourseAsync(CancellationToken cancellationToken = default);
+    Task<PagedResult<Session>> GetPagedWithCourseAsync(int page, int pageSize, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Session>> GetAllWithCourseFilteredAsync(TargetAudience? targetAudience, DeliveryMode? deliveryMode, DateTime? fromDate, DateTime? toDate, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Session>> GetByCourseIdAsync(Guid courseId, CancellationToken cancellationToken = default);
     Task<Session> AddAsync(Session session, CancellationToken cancellationToken = default);

@@ -5,6 +5,7 @@ import {
   Group,
   Loader,
   Modal,
+  Pagination,
   Select,
   Stack,
   Table,
@@ -18,7 +19,7 @@ import { notifications } from "@mantine/notifications";
 import { IconEdit, IconEye, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { createSession, deleteSession, listCourses, listSessions, updateSession } from "../api";
+import { createSession, deleteSession, listAllCourses, listSessions, updateSession } from "../api";
 import { useIsFormation } from "../auth";
 import ConfirmModal from "../components/ConfirmModal";
 import type { CourseListItem, DeliveryMode, SessionFormValues, SessionListItem } from "../types";
@@ -42,11 +43,15 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+const PAGE_SIZE = 20;
+
 export default function SessionsPage() {
   const navigate = useNavigate();
   const isFormation = useIsFormation();
   const [sessions, setSessions] = useState<SessionListItem[]>([]);
   const [courses, setCourses] = useState<CourseListItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -58,15 +63,16 @@ export default function SessionsPage() {
   const [deleteTarget, setDeleteTarget] = useState<SessionListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  async function load() {
+  async function load(p = page) {
     setLoading(true);
     setLoadError(null);
     try {
-      const [s, c] = await Promise.all([
-        listSessions(),
-        isFormation ? listCourses() : Promise.resolve([] as CourseListItem[]),
+      const [result, c] = await Promise.all([
+        listSessions(p, PAGE_SIZE),
+        isFormation ? listAllCourses() : Promise.resolve([] as CourseListItem[]),
       ]);
-      setSessions(s);
+      setSessions(result.items);
+      setTotal(result.total);
       setCourses(c);
     } catch (e: unknown) {
       setLoadError(e instanceof Error ? e.message : "Erreur de chargement");
@@ -75,7 +81,7 @@ export default function SessionsPage() {
     }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(page); }, [page]);
 
   function openCreate() {
     setEditingId(null);
@@ -112,7 +118,7 @@ export default function SessionsPage() {
         notifications.show({ color: "green", title: "Succès", message: "Session créée." });
       }
       closeModal();
-      void load();
+      void load(page);
     } catch (e: unknown) {
       notifications.show({ color: "red", title: "Erreur", message: e instanceof Error ? e.message : "Erreur lors de l'enregistrement" });
     } finally {
@@ -127,7 +133,9 @@ export default function SessionsPage() {
       await deleteSession(deleteTarget.id);
       notifications.show({ color: "green", title: "Succès", message: "Session supprimée." });
       setDeleteTarget(null);
-      void load();
+      const newPage = sessions.length === 1 && page > 1 ? page - 1 : page;
+      setPage(newPage);
+      void load(newPage);
     } catch (e: unknown) {
       notifications.show({ color: "red", title: "Erreur", message: e instanceof Error ? e.message : "Erreur lors de la suppression" });
       setDeleteTarget(null);
@@ -216,6 +224,16 @@ export default function SessionsPage() {
             })}
           </Table.Tbody>
         </Table>
+      )}
+
+      {!loading && !loadError && total > PAGE_SIZE && (
+        <Group justify="center">
+          <Pagination
+            total={Math.ceil(total / PAGE_SIZE)}
+            value={page}
+            onChange={setPage}
+          />
+        </Group>
       )}
 
       {/* Create / Edit modal */}

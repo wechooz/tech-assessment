@@ -24,9 +24,10 @@ internal static class SessionMappings
     internal static SessionDetailDto ToDetailDtoMinimal(this Domain.Entities.Session s) =>
         new(s.Id, s.CourseId, string.Empty, s.StartDate, s.DeliveryMode, 0, 0, 0, s.CreatedAt, s.UpdatedAt);
 
-    internal static SessionListItemDto ToListItemDto(this Domain.Entities.Session s, int participantCount)
+    internal static SessionListItemDto ToListItemDto(this Domain.Entities.Session s)
     {
         var maxCapacity = s.Course?.MaxCapacity ?? 0;
+        var participantCount = s.Participants?.Count ?? 0;
         return new SessionListItemDto(
             s.Id,
             s.CourseId,

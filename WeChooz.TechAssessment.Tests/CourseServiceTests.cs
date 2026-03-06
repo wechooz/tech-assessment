@@ -3,6 +3,7 @@ using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Application.Services;
 using WeChooz.TechAssessment.Domain.Entities;
 using WeChooz.TechAssessment.Domain.Enums;
+using WeChooz.TechAssessment.Application.Exceptions;
 
 namespace WeChooz.TechAssessment.Tests;
 
@@ -37,6 +38,38 @@ public class CourseServiceTests
         MaxCapacity: 15,
         TrainerFirstName: "Marie",
         TrainerLastName: "Martin");
+
+    // ── GetPagedAsync ────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetPagedAsync_ReturnsPagedResult()
+    {
+        var courses = new List<Course>
+        {
+            new() { Id = Guid.NewGuid(), Name = "A" },
+            new() { Id = Guid.NewGuid(), Name = "B" }
+        };
+        var paged = new PagedResult<Course>(courses, 42, 1, 20);
+        _courseRepo.Setup(r => r.GetPagedAsync(1, 20, default)).ReturnsAsync(paged);
+
+        var result = await _sut.GetPagedAsync(1, 20);
+
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal(42, result.Total);
+        Assert.Equal(1, result.Page);
+        Assert.Equal(20, result.PageSize);
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_DelegatesToRepository()
+    {
+        var paged = new PagedResult<Course>([], 0, 3, 10);
+        _courseRepo.Setup(r => r.GetPagedAsync(3, 10, default)).ReturnsAsync(paged);
+
+        await _sut.GetPagedAsync(3, 10);
+
+        _courseRepo.Verify(r => r.GetPagedAsync(3, 10, default), Times.Once);
+    }
 
     // ── GetAllAsync ──────────────────────────────────────────────────────────
 
@@ -191,12 +224,28 @@ public class CourseServiceTests
     {
         var id = Guid.NewGuid();
         _courseRepo.Setup(r => r.GetByIdAsync(id, default)).ReturnsAsync(new Course { Id = id });
+        _sessionRepo.Setup(r => r.GetByCourseIdAsync(id, default)).ReturnsAsync(new List<Session>());
 
         var result = await _sut.DeleteAsync(id);
 
         Assert.True(result);
         _courseRepo.Verify(r => r.DeleteAsync(id, default), Times.Once);
         _unitOfWork.Verify(u => u.SaveChangesAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_AlsoDeletesLinkedSessions()
+    {
+        var id = Guid.NewGuid();
+        var sessionId = Guid.NewGuid();
+        _courseRepo.Setup(r => r.GetByIdAsync(id, default)).ReturnsAsync(new Course { Id = id });
+        _sessionRepo.Setup(r => r.GetByCourseIdAsync(id, default))
+            .ReturnsAsync(new List<Session> { new() { Id = sessionId } });
+
+        await _sut.DeleteAsync(id);
+
+        _sessionRepo.Verify(r => r.DeleteAsync(sessionId, default), Times.Once);
+        _courseRepo.Verify(r => r.DeleteAsync(id, default), Times.Once);
     }
 
     [Fact]

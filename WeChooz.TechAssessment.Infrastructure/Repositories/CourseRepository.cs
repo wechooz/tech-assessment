@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WeChooz.TechAssessment.Application.Interfaces;
+using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Domain.Entities;
 using WeChooz.TechAssessment.Infrastructure.Persistence;
 
@@ -19,6 +20,14 @@ public sealed class CourseRepository : ICourseRepository
 
     public async Task<IReadOnlyList<Course>> GetAllAsync(CancellationToken cancellationToken = default) =>
         await _context.Courses.AsNoTracking().ToListAsync(cancellationToken);
+
+    public async Task<PagedResult<Course>> GetPagedAsync(int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var query = _context.Courses.AsNoTracking().OrderBy(c => c.Name);
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+        return new PagedResult<Course>(items, total, page, pageSize);
+    }
 
     public async Task<Course> AddAsync(Course course, CancellationToken cancellationToken = default)
     {

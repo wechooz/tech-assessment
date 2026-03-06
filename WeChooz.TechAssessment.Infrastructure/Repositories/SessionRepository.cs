@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WeChooz.TechAssessment.Application.Interfaces;
+using WeChooz.TechAssessment.Application.Models;
 using WeChooz.TechAssessment.Domain.Entities;
 using WeChooz.TechAssessment.Domain.Enums;
 using WeChooz.TechAssessment.Infrastructure.Persistence;
@@ -35,13 +36,27 @@ public sealed class SessionRepository : ISessionRepository
         await _context.Sessions
             .AsNoTracking()
             .Include(s => s.Course)
+            .Include(s => s.Participants)
             .ToListAsync(cancellationToken);
+
+    public async Task<PagedResult<Session>> GetPagedWithCourseAsync(int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var query = _context.Sessions
+            .AsNoTracking()
+            .Include(s => s.Course)
+            .Include(s => s.Participants)
+            .OrderBy(s => s.StartDate);
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+        return new PagedResult<Session>(items, total, page, pageSize);
+    }
 
     public async Task<IReadOnlyList<Session>> GetAllWithCourseFilteredAsync(TargetAudience? targetAudience, DeliveryMode? deliveryMode, DateTime? fromDate, DateTime? toDate, CancellationToken cancellationToken = default)
     {
         var query = _context.Sessions
             .AsNoTracking()
             .Include(s => s.Course)
+            .Include(s => s.Participants)
             .AsQueryable();
         if (targetAudience.HasValue)
             query = query.Where(s => s.Course != null && s.Course.TargetAudience == targetAudience.Value);

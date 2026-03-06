@@ -3,6 +3,7 @@ import type {
   CourseDetail,
   CourseFormValues,
   CourseListItem,
+  PagedResult,
   Participant,
   ParticipantFormValues,
   SessionDetail,
@@ -71,8 +72,14 @@ export async function logout(): Promise<void> {
 
 // ── Courses ───────────────────────────────────────────────────────────────────
 
-export function listCourses(): Promise<CourseListItem[]> {
-  return request<CourseListItem[]>(`${BASE}/courses`);
+export function listCourses(page = 1, pageSize = 20): Promise<PagedResult<CourseListItem>> {
+  return request<PagedResult<CourseListItem>>(`${BASE}/courses?page=${page}&pageSize=${pageSize}`);
+}
+
+/** Fetches all courses for use in dropdowns (bypasses pagination with a large page size). */
+export async function listAllCourses(): Promise<CourseListItem[]> {
+  const result = await listCourses(1, 1000);
+  return result.items;
 }
 
 export function getCourse(id: string): Promise<CourseDetail> {
@@ -99,8 +106,8 @@ export function deleteCourse(id: string): Promise<void> {
 
 // ── Sessions ──────────────────────────────────────────────────────────────────
 
-export function listSessions(): Promise<SessionListItem[]> {
-  return request<SessionListItem[]>(`${BASE}/sessions`);
+export function listSessions(page = 1, pageSize = 20): Promise<PagedResult<SessionListItem>> {
+  return request<PagedResult<SessionListItem>>(`${BASE}/sessions?page=${page}&pageSize=${pageSize}`);
 }
 
 export function getSession(id: string): Promise<SessionDetail> {

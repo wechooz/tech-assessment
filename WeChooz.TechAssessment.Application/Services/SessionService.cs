@@ -27,6 +27,11 @@ public class SessionService : ISessionService
         return await _sessionRepository.GetAllWithCourseAsync(cancellationToken);
     }
 
+    public async Task<PagedResult<Session>> GetPagedAsync(int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        return await _sessionRepository.GetPagedWithCourseAsync(page, pageSize, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Session>> GetFilteredAsync(TargetAudience? targetAudience, DeliveryMode? deliveryMode, DateTime? fromDate, DateTime? toDate, CancellationToken cancellationToken = default)
     {
         return await _sessionRepository.GetAllWithCourseFilteredAsync(targetAudience, deliveryMode, fromDate, toDate, cancellationToken);
