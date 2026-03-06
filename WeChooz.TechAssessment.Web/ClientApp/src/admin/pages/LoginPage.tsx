@@ -4,12 +4,12 @@ import {
   Button,
   Center,
   Paper,
-  SegmentedControl,
   Stack,
   Text,
+  TextInput,
   Title,
 } from "@mantine/core";
-import { IconAlertCircle } from "@tabler/icons-react";
+import { IconAlertCircle, IconUser } from "@tabler/icons-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
@@ -17,17 +17,18 @@ import { useAuth } from "../auth";
 export default function LoginPage() {
   const { login, loading } = useAuth();
   const navigate = useNavigate();
-  const [role, setRole] = useState<"formation" | "sales">("formation");
+  const [loginValue, setLoginValue] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!loginValue.trim()) return;
     setError(null);
     try {
-      await login(role);
-      navigate("/courses");
+      await login(loginValue.trim());
+      navigate("/");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Identifiants incorrects.");
+      setError(err instanceof Error ? err.message : "Identifiant incorrect.");
     }
   }
 
@@ -37,7 +38,7 @@ export default function LoginPage() {
         <Stack gap="xl">
           <Stack gap="xs" align="center">
             <Title order={2} c="blue">WeChooz Admin</Title>
-            <Text c="dimmed" size="sm">Choisissez votre rôle pour accéder au backoffice</Text>
+            <Text c="dimmed" size="sm">Connectez-vous pour accéder au backoffice</Text>
           </Stack>
 
           <Paper withBorder shadow="sm" p="xl" radius="md">
@@ -49,18 +50,15 @@ export default function LoginPage() {
                   </Alert>
                 )}
 
-                <Stack gap="xs">
-                  <Text size="sm" fw={500}>Rôle</Text>
-                  <SegmentedControl
-                    fullWidth
-                    value={role}
-                    onChange={(v) => setRole(v as "formation" | "sales")}
-                    data={[
-                      { label: "Formation", value: "formation" },
-                      { label: "Sales", value: "sales" },
-                    ]}
-                  />
-                </Stack>
+                <TextInput
+                  label="Identifiant"
+                  placeholder="Votre identifiant"
+                  required
+                  leftSection={<IconUser size={16} />}
+                  value={loginValue}
+                  onChange={(e) => setLoginValue(e.target.value)}
+                  autoFocus
+                />
 
                 <Button type="submit" fullWidth loading={loading} mt="xs">
                   Se connecter

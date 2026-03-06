@@ -80,6 +80,10 @@ export default function SessionParticipantsPage() {
       notifications.show({ color: "red", title: "Champ requis", message: "L'email est requis." });
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      notifications.show({ color: "red", title: "Email invalide", message: "Veuillez saisir une adresse email valide." });
+      return;
+    }
     setSaving(true);
     try {
       await createParticipant(id, form);
@@ -214,6 +218,11 @@ export default function SessionParticipantsPage() {
             type="email"
             value={form.email}
             onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+            error={
+              form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+                ? "Adresse email invalide"
+                : undefined
+            }
           />
           <TextInput
             label="Entreprise"

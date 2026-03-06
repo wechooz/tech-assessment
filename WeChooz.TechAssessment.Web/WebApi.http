@@ -60,6 +60,19 @@ Content-Type: application/json
     });
 %}
 
+### 5b. Get current user (session check)
+GET {{ApiBase}}/admin/me
+Accept: application/json
+
+> {%
+    client.test("Me - Status 200", function () {
+        client.assert(response.status === 200, "Me endpoint failed");
+    });
+%}
+
+### 5c. Logout
+POST {{ApiBase}}/admin/logout
+
 ### 6. List courses
 GET {{ApiBase}}/admin/courses
 Accept: application/json
@@ -87,7 +100,7 @@ Content-Type: application/json
   "shortDescription": "Short",
   "longDescription": "Long description",
   "durationInDays": 2,
-  "targetAudience": 0,
+  "targetAudience": "Elu",
   "maxCapacity": 20,
   "trainerFirstName": "Jean",
   "trainerLastName": "Dupont"
@@ -113,7 +126,7 @@ Content-Type: application/json
   "shortDescription": "Short",
   "longDescription": "Long description",
   "durationInDays": 2,
-  "targetAudience": 0,
+  "targetAudience": "Elu",
   "maxCapacity": 25,
   "trainerFirstName": "Jean",
   "trainerLastName": "Dupont"
@@ -150,7 +163,7 @@ Content-Type: application/json
 {
   "courseId": "{{CreatedCourseId}}",
   "startDate": "2025-06-01T09:00:00Z",
-  "deliveryMode": 0
+  "deliveryMode": "InPerson"
 }
 
 > {%
@@ -171,7 +184,7 @@ Content-Type: application/json
 {
   "courseId": "{{CreatedCourseId}}",
   "startDate": "2025-06-02T09:00:00Z",
-  "deliveryMode": 1
+  "deliveryMode": "Remote"
 }
 
 > {%
@@ -190,6 +203,7 @@ POST {{ApiBase}}/admin/sessions/{{CreatedSessionId}}/participants
 Content-Type: application/json
 
 {
+  "sessionId": "{{CreatedSessionId}}",
   "lastName": "Martin",
   "firstName": "Marie",
   "email": "marie.martin@example.com",
@@ -226,7 +240,7 @@ DELETE {{ApiBase}}/admin/sessions/{{CreatedSessionId}}
 %}
 
 ### 18. Delete course
-DELETE {{ApiBase}}/admin/courses/6ab8d8b1-09aa-4f8d-8f80-237d486518bd
+DELETE {{ApiBase}}/admin/courses/{{CreatedCourseId}}
 
 > {%
     client.test("Delete course - Status 204", function () {
