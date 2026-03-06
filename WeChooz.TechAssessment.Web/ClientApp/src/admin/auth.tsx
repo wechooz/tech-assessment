@@ -55,3 +55,8 @@ export function useAuth(): AuthContextValue {
   if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
   return ctx;
 }
+
+export function useIsFormation(): boolean {
+  const { user } = useAuth();
+  return user?.role === "formation";
+}

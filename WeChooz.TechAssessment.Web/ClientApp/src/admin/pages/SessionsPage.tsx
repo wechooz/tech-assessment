@@ -18,6 +18,7 @@ import { IconEdit, IconEye, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createSession, deleteSession, listCourses, listSessions, updateSession } from "../api";
+import { useIsFormation } from "../auth";
 import ConfirmModal from "../components/ConfirmModal";
 import type { CourseListItem, DeliveryMode, SessionFormValues, SessionListItem } from "../types";
 
@@ -42,6 +43,7 @@ function formatDate(iso: string) {
 
 export default function SessionsPage() {
   const navigate = useNavigate();
+  const isFormation = useIsFormation();
   const [sessions, setSessions] = useState<SessionListItem[]>([]);
   const [courses, setCourses] = useState<CourseListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,7 +62,10 @@ export default function SessionsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [s, c] = await Promise.all([listSessions(), listCourses()]);
+      const [s, c] = await Promise.all([
+        listSessions(),
+        isFormation ? listCourses() : Promise.resolve([] as CourseListItem[]),
+      ]);
       setSessions(s);
       setCourses(c);
     } catch (e: unknown) {
@@ -131,9 +136,11 @@ export default function SessionsPage() {
     <Stack gap="md">
       <Group justify="space-between">
         <Title order={2}>Sessions</Title>
-        <Button leftSection={<IconPlus size={16} />} onClick={openCreate}>
-          Nouvelle session
-        </Button>
+        {isFormation && (
+          <Button leftSection={<IconPlus size={16} />} onClick={openCreate}>
+            Nouvelle session
+          </Button>
+        )}
       </Group>
 
       {loading && <Loader />}
@@ -182,16 +189,20 @@ export default function SessionsPage() {
                           <IconEye size={16} />
                         </ActionIcon>
                       </Tooltip>
-                      <Tooltip label="Modifier">
-                        <ActionIcon variant="subtle" onClick={() => openEdit(s)}>
-                          <IconEdit size={16} />
-                        </ActionIcon>
-                      </Tooltip>
-                      <Tooltip label="Supprimer">
-                        <ActionIcon variant="subtle" color="red" onClick={() => setDeleteTarget(s)}>
-                          <IconTrash size={16} />
-                        </ActionIcon>
-                      </Tooltip>
+                      {isFormation && (
+                        <>
+                          <Tooltip label="Modifier">
+                            <ActionIcon variant="subtle" onClick={() => openEdit(s)}>
+                              <IconEdit size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                          <Tooltip label="Supprimer">
+                            <ActionIcon variant="subtle" color="red" onClick={() => setDeleteTarget(s)}>
+                              <IconTrash size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                        </>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

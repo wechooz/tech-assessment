@@ -9,22 +9,24 @@ import LoginPage from "./pages/LoginPage";
 import SessionParticipantsPage from "./pages/SessionParticipantsPage";
 import SessionsPage from "./pages/SessionsPage";
 
-function ProtectedRoute({ children }: { children: ReactNode }) {
+function ProtectedRoute({ children, requiredRole }: { children: ReactNode; requiredRole?: string }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
+  if (requiredRole && user.role !== requiredRole) return <Navigate to="/sessions" replace />;
   return <AdminLayout>{children}</AdminLayout>;
 }
 
 function AppRoutes() {
   const { user } = useAuth();
+  const defaultRoute = !user ? "/login" : user.role === "formation" ? "/courses" : "/sessions";
 
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to="/courses" replace /> : <LoginPage />} />
+      <Route path="/login" element={user ? <Navigate to={defaultRoute} replace /> : <LoginPage />} />
       <Route
         path="/courses"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="formation">
             <CoursesPage />
           </ProtectedRoute>
         }
@@ -45,7 +47,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route path="*" element={<Navigate to={user ? "/courses" : "/login"} replace />} />
+      <Route path="*" element={<Navigate to={defaultRoute} replace />} />
     </Routes>
   );
 }

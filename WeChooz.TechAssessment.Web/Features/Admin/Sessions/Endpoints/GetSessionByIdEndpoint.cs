@@ -9,7 +9,7 @@ using WeChooz.TechAssessment.Web.Features.Admin.Sessions.Requests;
 namespace WeChooz.TechAssessment.Web.Features.Admin.Sessions.Endpoints;
 
 [Route("_api/admin/sessions")]
-[Authorize(Policy = "Formation")]
+[Authorize(Policy = "FormationOrSales")]
 public class GetSessionByIdEndpoint : EndpointBaseAsync
     .WithRequest<GetSessionByIdRequest>
     .WithActionResult<SessionDetailDto>

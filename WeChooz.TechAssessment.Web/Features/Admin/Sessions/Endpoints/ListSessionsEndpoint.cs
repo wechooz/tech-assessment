@@ -8,7 +8,7 @@ using WeChooz.TechAssessment.Web.Features.Admin.Sessions.Mappings;
 namespace WeChooz.TechAssessment.Web.Features.Admin.Sessions.Endpoints;
 
 [Route("_api/admin/sessions")]
-[Authorize(Policy = "Formation")]
+[Authorize(Policy = "FormationOrSales")]
 public class ListSessionsEndpoint : EndpointBaseAsync
     .WithoutRequest
     .WithActionResult<IEnumerable<SessionListItemDto>>

@@ -77,7 +77,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
       <AppShell.Navbar p="md">
         <Stack gap="xs">
-          {NAV_ITEMS.map(({ label, icon: Icon, path }) => (
+          {NAV_ITEMS.filter((item) => item.path !== "/courses" || user?.role === "formation").map(({ label, icon: Icon, path }) => (
             <NavLink
               key={path}
               label={label}
