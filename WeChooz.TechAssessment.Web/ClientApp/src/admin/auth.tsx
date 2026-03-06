@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { login as apiLogin, logout as apiLogout } from "./api";
+import { login as apiLogin, logout as apiLogout, me as apiMe } from "./api";
 import type { AuthUser } from "./types";
 
 interface AuthContextValue {
   user: AuthUser | null;
+  /** True while the initial session check is in progress. */
   loading: boolean;
   login: (loginValue: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -11,26 +12,19 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const STORAGE_KEY = "wechooz_admin_user";
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as AuthUser) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  // Start in loading state so the UI waits for the /me check before rendering routes.
+  const [loading, setLoading] = useState(true);
 
+  // On mount: ask the backend if there is an active session (HttpOnly cookie).
+  // This is the only source of truth — no localStorage.
   useEffect(() => {
-    if (user) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  }, [user]);
+    apiMe()
+      .then(setUser)
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
+  }, []);
 
   async function login(loginValue: string) {
     setLoading(true);
@@ -47,7 +41,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, loading, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {

@@ -1,4 +1,4 @@
-import { MantineProvider } from "@mantine/core";
+import { Loader, MantineProvider } from "@mantine/core";
 import "@mantine/core/styles.css";
 import { Notifications } from "@mantine/notifications";
 import "@mantine/notifications/styles.css";
@@ -19,8 +19,18 @@ function ProtectedRoute({ children, requiredRole }: { children: ReactNode; requi
 }
 
 function AppRoutes() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const defaultRoute = !user ? "/login" : user.role === "formation" ? "/courses" : "/sessions";
+
+  // Suspend routing until the /me session check completes to avoid
+  // a flash-redirect to /login on a valid session refresh.
+  if (loading) {
+    return (
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
+        <Loader />
+      </div>
+    );
+  }
 
   return (
     <Routes>

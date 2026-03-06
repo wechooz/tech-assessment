@@ -57,6 +57,14 @@ export async function login(loginValue: string): Promise<AuthUser> {
   });
 }
 
+/** Returns the current user from the active HttpOnly cookie session, or null if unauthenticated. */
+export async function me(): Promise<AuthUser | null> {
+  const res = await fetch(`${BASE}/me`, { credentials: "include" });
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) return null;
+  return res.json() as Promise<AuthUser>;
+}
+
 export async function logout(): Promise<void> {
   await fetch(`${BASE}/logout`, { method: "POST", credentials: "include" });
 }
