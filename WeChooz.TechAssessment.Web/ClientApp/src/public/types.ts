@@ -1,6 +1,13 @@
 export type TargetAudience = "Elu" | "PresidentCSE";
 export type DeliveryMode = "InPerson" | "Remote";
 
+export interface PagedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface SessionListItem {
   id: string;
   courseId: string;

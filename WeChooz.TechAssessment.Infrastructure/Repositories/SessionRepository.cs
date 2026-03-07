@@ -69,6 +69,31 @@ public sealed class SessionRepository : ISessionRepository
         return await query.ToListAsync(cancellationToken);
     }
 
+    public async Task<PagedResult<Session>> GetPagedWithCourseFilteredAsync(
+        TargetAudience? targetAudience, DeliveryMode? deliveryMode,
+        DateTime? fromDate, DateTime? toDate,
+        int page, int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _context.Sessions
+            .AsNoTracking()
+            .Include(s => s.Course)
+            .Include(s => s.Participants)
+            .AsQueryable();
+        if (targetAudience.HasValue)
+            query = query.Where(s => s.Course != null && s.Course.TargetAudience == targetAudience.Value);
+        if (deliveryMode.HasValue)
+            query = query.Where(s => s.DeliveryMode == deliveryMode.Value);
+        if (fromDate.HasValue)
+            query = query.Where(s => s.StartDate >= fromDate.Value);
+        if (toDate.HasValue)
+            query = query.Where(s => s.StartDate <= toDate.Value);
+        var ordered = query.OrderBy(s => s.StartDate);
+        var total = await ordered.CountAsync(cancellationToken);
+        var items = await ordered.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+        return new PagedResult<Session>(items, total, page, pageSize);
+    }
+
     public async Task<Session> AddAsync(Session session, CancellationToken cancellationToken = default)
     {
         await _context.Sessions.AddAsync(session, cancellationToken);

@@ -89,7 +89,7 @@ builder.Services.AddOutputCache(options =>
     options.AddPolicy("PublicSessions", policyBuilder => policyBuilder
         .Tag(CacheTags.PublicSessions)
         .Expire(TimeSpan.FromMinutes(5))
-        .SetVaryByQuery("targetAudience", "deliveryMode", "fromDate", "toDate"));
+        .SetVaryByQuery("targetAudience", "deliveryMode", "fromDate", "toDate", "page", "pageSize"));
 });
 
 var app = builder.Build();

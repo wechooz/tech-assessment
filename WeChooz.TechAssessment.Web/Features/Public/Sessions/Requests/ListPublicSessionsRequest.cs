@@ -16,4 +16,10 @@ public class ListPublicSessionsRequest
 
     [FromQuery(Name = "toDate")]
     public DateTime? ToDate { get; set; }
+
+    [FromQuery]
+    public int Page { get; set; } = 1;
+
+    [FromQuery]
+    public int PageSize { get; set; } = 12;
 }

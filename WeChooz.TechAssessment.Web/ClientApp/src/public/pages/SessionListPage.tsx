@@ -6,6 +6,7 @@ import {
   Grid,
   Group,
   Loader,
+  Pagination,
   Select,
   Stack,
   Text,
@@ -14,7 +15,7 @@ import {
 } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { fetchSessions } from "../api";
+import { fetchSessions, PAGE_SIZE } from "../api";
 import type { DeliveryMode, SessionFilters, SessionListItem, TargetAudience } from "../types";
 
 const TARGET_AUDIENCE_OPTIONS = [
@@ -55,21 +56,27 @@ export default function SessionListPage() {
   });
 
   const [sessions, setSessions] = useState<SessionListItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setLoading(true);
     setError(null);
-    fetchSessions(filters)
-      .then(setSessions)
+    fetchSessions(filters, page, PAGE_SIZE)
+      .then((result) => {
+        setSessions(result.items);
+        setTotal(result.total);
+      })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Erreur inconnue"))
       .finally(() => setLoading(false));
-  }, [filters]);
+  }, [filters, page]);
 
   function applyFilter(patch: Partial<SessionFilters>) {
     const next = { ...filters, ...patch };
     setFilters(next);
+    setPage(1); // reset to first page on filter change
     const params: Record<string, string> = {};
     if (next.targetAudience) params.targetAudience = next.targetAudience;
     if (next.deliveryMode) params.deliveryMode = next.deliveryMode;
@@ -80,6 +87,7 @@ export default function SessionListPage() {
 
   function resetFilters() {
     setFilters({});
+    setPage(1);
     setSearchParams({});
   }
 
@@ -160,9 +168,23 @@ export default function SessionListPage() {
 
         {!loading && !error && sessions.length > 0 && (
           <Stack gap="md">
+            <Group justify="space-between">
+              <Text size="sm" c="dimmed">
+                {total} session{total > 1 ? "s" : ""} trouvée{total > 1 ? "s" : ""}
+              </Text>
+            </Group>
             {sessions.map((session) => (
               <SessionCard key={session.id} session={session} onClick={() => navigate(`/sessions/${session.id}`)} />
             ))}
+            {total > PAGE_SIZE && (
+              <Group justify="center" mt="sm">
+                <Pagination
+                  total={Math.ceil(total / PAGE_SIZE)}
+                  value={page}
+                  onChange={setPage}
+                />
+              </Group>
+            )}
           </Stack>
         )}
       </Stack>
