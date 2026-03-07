@@ -7,8 +7,9 @@ public class ListPublicSessionsRequestValidator : AbstractValidator<ListPublicSe
 {
     public ListPublicSessionsRequestValidator()
     {
-        RuleFor(x => x)
-            .Must(x => !x.FromDate.HasValue || !x.ToDate.HasValue || x.FromDate!.Value <= x.ToDate!.Value)
-            .WithMessage("FromDate must be before or equal to ToDate.");
+        RuleFor(x => x.FromDate)
+            .LessThanOrEqualTo(x => x.ToDate!.Value)
+            .When(x => x.FromDate.HasValue && x.ToDate.HasValue)
+            .WithMessage("'fromDate' must be earlier than or equal to 'toDate'.");
     }
 }
