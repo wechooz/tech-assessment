@@ -24,6 +24,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(setUser)
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
+
+    // When any admin API call returns 401, the request() wrapper fires this event.
+    // Setting user to null causes ProtectedRoute to redirect to /login via React Router
+    // without a hard page reload.
+    function onExpired() {
+      setUser(null);
+    }
+    window.addEventListener("auth:session-expired", onExpired);
+    return () => window.removeEventListener("auth:session-expired", onExpired);
   }, []);
 
   async function login(loginValue: string) {

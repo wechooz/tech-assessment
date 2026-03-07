@@ -37,8 +37,9 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     },
   });
   if (res.status === 401) {
-    window.location.href = "/admin/login";
-    throw new ApiError("Unauthorized", 401);
+    // Let AuthProvider handle the redirect via React Router (no hard page reload).
+    window.dispatchEvent(new CustomEvent("auth:session-expired"));
+    throw new ApiError("Session expirée", 401);
   }
   if (!res.ok) {
     const body = await res.json().catch(() => null) as { title?: string; detail?: string; errors?: Record<string, string[]> } | null;

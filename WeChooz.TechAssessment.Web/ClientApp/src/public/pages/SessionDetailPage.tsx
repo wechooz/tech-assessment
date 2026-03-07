@@ -1,7 +1,8 @@
 import {
-  ActionIcon,
+  Alert,
   Badge,
   Box,
+  Button,
   Card,
   Container,
   Divider,
@@ -12,10 +13,11 @@ import {
   Text,
   Title,
 } from "@mantine/core";
+import { IconAlertCircle, IconWifi } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import { useNavigate, useParams } from "react-router-dom";
-import { fetchSession } from "../api";
+import { fetchSession, PublicApiError } from "../api";
 import type { DeliveryMode, SessionDetail, TargetAudience } from "../types";
 
 function formatDate(iso: string): string {
@@ -39,7 +41,8 @@ export default function SessionDetailPage() {
   const navigate = useNavigate();
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -47,9 +50,9 @@ export default function SessionDetailPage() {
     setError(null);
     fetchSession(id)
       .then(setSession)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Erreur inconnue"))
+      .catch((e: unknown) => setError(e instanceof Error ? e : new Error("Erreur inconnue")))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, retryCount]);
 
   if (loading) {
     return (
@@ -61,18 +64,44 @@ export default function SessionDetailPage() {
     );
   }
 
-  if (error || !session) {
+  const is404 = error instanceof PublicApiError && error.status === 404;
+  const isNetwork = error instanceof PublicApiError && error.status === 0;
+
+  if (error) {
     return (
       <Container size="lg" py="xl">
-        <Stack align="center" py="xl" gap="md">
-          <Text c="red">{error ?? "Session introuvable."}</Text>
-          <ActionIcon variant="subtle" onClick={() => navigate("/")}>
-            ← Retour
-          </ActionIcon>
+        <Stack gap="md" py="xl" maw={480} mx="auto">
+          {is404 ? (
+            <Alert color="orange" title="Session introuvable" icon={<IconAlertCircle size={16} />}>
+              Cette session n&apos;existe pas ou n&apos;est plus disponible.
+            </Alert>
+          ) : (
+            <Alert
+              color={isNetwork ? "gray" : "red"}
+              title={isNetwork ? "Connexion impossible" : "Erreur serveur"}
+              icon={isNetwork ? <IconWifi size={16} /> : <IconAlertCircle size={16} />}
+            >
+              <Stack gap="xs">
+                <Text size="sm">{error.message}</Text>
+                <Button
+                  size="xs"
+                  variant="subtle"
+                  onClick={() => setRetryCount((c) => c + 1)}
+                >
+                  Réessayer
+                </Button>
+              </Stack>
+            </Alert>
+          )}
+          <Button variant="subtle" size="sm" onClick={() => navigate("/")}>
+            ← Retour aux sessions
+          </Button>
         </Stack>
       </Container>
     );
   }
+
+  if (!session) return null;
 
   const isFull = session.remainingCapacity === 0;
 

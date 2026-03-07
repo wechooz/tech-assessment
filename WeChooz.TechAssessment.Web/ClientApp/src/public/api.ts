@@ -2,9 +2,47 @@ import type { PagedResult, SessionDetail, SessionFilters, SessionListItem } from
 
 const BASE = "/_api/public";
 
-const PAGE_SIZE = 12;
+export const PAGE_SIZE = 12;
 
-function buildQuery(filters: SessionFilters, page: number, pageSize: number): string {
+/** Typed error for all public API failures. status=0 means a network-level error. */
+export class PublicApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = "PublicApiError";
+  }
+}
+
+/** Centralised fetch wrapper: parses RFC 7807 ProblemDetails and catches network failures. */
+async function request<T>(url: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url);
+  } catch {
+    throw new PublicApiError(
+      "Impossible de se connecter au serveur. Vérifiez votre connexion.",
+      0,
+    );
+  }
+
+  if (!res.ok) {
+    const body = await res
+      .json()
+      .catch(() => null) as { title?: string; detail?: string } | null;
+    const message = body?.detail ?? body?.title ?? `Erreur ${res.status}`;
+    throw new PublicApiError(message, res.status);
+  }
+
+  return res.json() as Promise<T>;
+}
+
+export function fetchSessions(
+  filters: SessionFilters,
+  page = 1,
+  pageSize = PAGE_SIZE,
+): Promise<PagedResult<SessionListItem>> {
   const params = new URLSearchParams();
   if (filters.targetAudience) params.set("targetAudience", filters.targetAudience);
   if (filters.deliveryMode) params.set("deliveryMode", filters.deliveryMode);
@@ -12,23 +50,9 @@ function buildQuery(filters: SessionFilters, page: number, pageSize: number): st
   if (filters.toDate) params.set("toDate", filters.toDate);
   params.set("page", String(page));
   params.set("pageSize", String(pageSize));
-  return `?${params.toString()}`;
+  return request<PagedResult<SessionListItem>>(`${BASE}/sessions?${params.toString()}`);
 }
 
-export async function fetchSessions(
-  filters: SessionFilters,
-  page = 1,
-  pageSize = PAGE_SIZE,
-): Promise<PagedResult<SessionListItem>> {
-  const res = await fetch(`${BASE}/sessions${buildQuery(filters, page, pageSize)}`);
-  if (!res.ok) throw new Error(`Failed to load sessions (${res.status})`);
-  return res.json() as Promise<PagedResult<SessionListItem>>;
+export function fetchSession(id: string): Promise<SessionDetail> {
+  return request<SessionDetail>(`${BASE}/sessions/${id}`);
 }
-
-export async function fetchSession(id: string): Promise<SessionDetail> {
-  const res = await fetch(`${BASE}/sessions/${id}`);
-  if (!res.ok) throw new Error(`Session not found (${res.status})`);
-  return res.json() as Promise<SessionDetail>;
-}
-
-export { PAGE_SIZE };

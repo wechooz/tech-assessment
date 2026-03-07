@@ -1,4 +1,5 @@
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -13,9 +14,10 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
+import { IconAlertCircle, IconWifi } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { fetchSessions, PAGE_SIZE } from "../api";
+import { fetchSessions, PAGE_SIZE, PublicApiError } from "../api";
 import type { DeliveryMode, SessionFilters, SessionListItem, TargetAudience } from "../types";
 
 const TARGET_AUDIENCE_OPTIONS = [
@@ -59,7 +61,8 @@ export default function SessionListPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     setLoading(true);
@@ -69,9 +72,9 @@ export default function SessionListPage() {
         setSessions(result.items);
         setTotal(result.total);
       })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Erreur inconnue"))
+      .catch((e: unknown) => setError(e instanceof Error ? e : new Error("Erreur inconnue")))
       .finally(() => setLoading(false));
-  }, [filters, page]);
+  }, [filters, page, retryCount]);
 
   function applyFilter(patch: Partial<SessionFilters>) {
     const next = { ...filters, ...patch };
@@ -154,10 +157,33 @@ export default function SessionListPage() {
           </Group>
         )}
 
-        {error && (
-          <Text c="red" ta="center">
-            {error}
-          </Text>
+        {error && !loading && (
+          <Alert
+            color={error instanceof PublicApiError && error.status === 0 ? "gray" : "red"}
+            title={
+              error instanceof PublicApiError && error.status === 0
+                ? "Connexion impossible"
+                : error instanceof PublicApiError && error.status >= 500
+                  ? "Erreur serveur"
+                  : "Erreur"
+            }
+            icon={
+              error instanceof PublicApiError && error.status === 0
+                ? <IconWifi size={16} />
+                : <IconAlertCircle size={16} />
+            }
+          >
+            <Stack gap="xs">
+              <Text size="sm">{error.message}</Text>
+              <Button
+                size="xs"
+                variant="subtle"
+                onClick={() => setRetryCount((c) => c + 1)}
+              >
+                Réessayer
+              </Button>
+            </Stack>
+          </Alert>
         )}
 
         {!loading && !error && sessions.length === 0 && (
