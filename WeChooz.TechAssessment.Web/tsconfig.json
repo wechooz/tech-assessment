@@ -8,7 +8,7 @@
     "lib": [ "es2024", "dom" ],
     "allowJs": false,
     "declaration": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "esModuleInterop": true,
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,

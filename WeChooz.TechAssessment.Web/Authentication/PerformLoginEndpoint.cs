@@ -1,26 +1,50 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 namespace WeChooz.TechAssessment.Web.Authentication;
 
-[Route("_api/admin/login")]
-public class PerformLoginEndpoint : Ardalis.ApiEndpoints.EndpointBaseAsync.WithRequest<PerformLoginRequest>
-    .WithActionResult
+[ApiController]
+[Route("_api/admin")]
+public class PerformLoginEndpoint : ControllerBase
 {
-    [HttpPost]
-    public override async Task<ActionResult> HandleAsync(PerformLoginRequest request, CancellationToken cancellationToken = default)
+    [HttpPost("login")]
+    public async Task<ActionResult> HandleAsync([FromBody] PerformLoginRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.Login))
         {
             return BadRequest("Login cannot be empty.");
         }
-        if (request.Login == "formation" || request.Login == "sales")
+
+        if (request.Login is "formation" or "sales")
         {
-            var principal = new ClaimsPrincipal([new ClaimsIdentity([new Claim(ClaimTypes.Role, request.Login), new Claim(ClaimTypes.Name, request.Login)])]);
-            await HttpContext.SignInAsync(principal);
-            return Ok(principal.Claims);
+            var claims = new[]
+            {
+                new Claim(ClaimTypes.Name, request.Login),
+                new Claim(ClaimTypes.Role, request.Login)
+            };
+
+            await HttpContext.SignInAsync("Cookies", new ClaimsPrincipal(new ClaimsIdentity(claims, "Cookies")));
+            return NoContent();
         }
+
         return Unauthorized();
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public ActionResult GetMe()
+    {
+        var name = User.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
+        var role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+        return Ok(new { name, role });
+    }
+
+    [HttpPost("logout")]
+    public async Task<ActionResult> LogoutAsync(CancellationToken cancellationToken = default)
+    {
+        await HttpContext.SignOutAsync("Cookies");
+        return NoContent();
     }
 }

@@ -1,6 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Razor;
+using System.Text.Json.Serialization;
 using Vite.AspNetCore;
+using WeChooz.TechAssessment.Infrastructure.Data;
+using WeChooz.TechAssessment.Infrastructure.Extensions;
+using WeChooz.TechAssessment.Web.Authentication;
+using WeChooz.TechAssessment.Web.Cours;
+using WeChooz.TechAssessment.Web.Sessions;
+using WeChooz.TechAssessment.Web.Participants;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,15 +17,33 @@ builder.AddServiceDefaults();
 var sqlServerConnectionString = builder.Configuration.GetConnectionString("formation") ?? throw new InvalidOperationException("Connection string 'formation' not found.");
 var redisConnectionString = builder.Configuration.GetConnectionString("cache") ?? throw new InvalidOperationException("Connection string 'cache' not found.");
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+    });
 builder.Services.Configure<RazorViewEngineOptions>(options =>
 {
     options.ViewLocationFormats.Add("/{1}/_Views/{0}" + RazorViewEngine.ViewExtension);
 });
+builder.Services.AddInfrastructureServices(sqlServerConnectionString);
 builder.Services.AddAuthentication("Cookies")
     .AddCookie("Cookies", options =>
     {
         options.Cookie.Name = "AspireAuthCookie";
+        options.Events.OnRedirectToLogin = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/_api"))
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            }
+            else
+            {
+                context.Response.Redirect(context.RedirectUri);
+            }
+            return Task.CompletedTask;
+        };
     });
 builder.Services.AddAuthorization(options =>
 {
@@ -42,6 +67,18 @@ builder.Services.AddViteServices(options =>
 
 var app = builder.Build();
 
+// Initialise le schéma de base de données au démarrage (code-first)
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<FormationDbContext>();
+    await db.Database.EnsureCreatedAsync();
+}
+
+if (app.Environment.IsDevelopment())
+{
+    await DbSeeder.SeedAsync(app.Services);
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
@@ -51,14 +88,17 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseAntiforgery();
-
 app.MapStaticAssets();
 
 app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapDefaultEndpoints();
 
-app.MapControllers();
+app.MapControllers(); // Razor shell controllers (Admin, Home)
+app.MapCoursEndpoints();
+app.MapSessionsEndpoints();
+app.MapParticipantsEndpoints();
 
 app.MapControllerRoute(
         name: "fallback_admin",
@@ -89,3 +129,6 @@ if (app.Environment.IsDevelopment())
     app.UseViteDevelopmentServer(true);
 }
 app.Run();
+
+// Expose Program to WebApplicationFactory in the test project
+public partial class Program { }
