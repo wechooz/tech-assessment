@@ -1,0 +1,21 @@
+{
+  "configurations": [
+    {
+      "type": "aspire",
+      "request": "launch",
+      "name": "Aspire: Launch WeChooz.TechAssessment.AppHost",
+      "program": "${workspaceFolder}/WeChooz.TechAssessment.AppHost/WeChooz.TechAssessment.AppHost.csproj",
+      "debuggers": {
+        "project": {
+          "console": "integratedTerminal",
+          "logging": {
+            "moduleLoad": false
+          }
+        },
+        "apphost": {
+          "stopAtEntry": true
+        }
+      }
+    }
+  ]
+}
