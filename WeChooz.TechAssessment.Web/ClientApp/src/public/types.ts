@@ -1,5 +1,12 @@
-export type PopulationCible = "EluCSE" | "PresidentCSE";
-export type ModeDelivrance = "Presentiel" | "ADistance";
+export enum PopulationCible {
+  EluCSE = 1,
+  PresidentCSE = 2,
+}
+
+export enum ModeDelivrance {
+  Presentiel = 1,
+  ADistance = 2,
+}
 
 export type DateFilterMode = "all" | "before" | "after" | "between";
 

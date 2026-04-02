@@ -1,6 +1,7 @@
 import { Button, Grid, Group, Paper, Select, Stack, Title } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
-import type { ModeDelivrance, PopulationCible } from "../types";
+import { ModeDelivrance, PopulationCible } from "../types";
+import { modeLabels, populationLabels } from "../utils";
 
 interface SessionFiltersProps {
   population: PopulationCible | null;
@@ -44,11 +45,19 @@ export function SessionFilters({
               label="Population cible"
               placeholder="Toutes"
               data={[
-                { value: "EluCSE", label: "Elu CSE" },
-                { value: "PresidentCSE", label: "President CSE" },
+                { value: String(PopulationCible.EluCSE), label: populationLabels[PopulationCible.EluCSE] },
+                { value: String(PopulationCible.PresidentCSE), label: populationLabels[PopulationCible.PresidentCSE] },
               ]}
-              value={population}
-              onChange={(value) => onPopulationChange((value as PopulationCible | null) ?? null)}
+              value={population === null ? null : String(population)}
+              onChange={(value) => {
+                if (!value) {
+                  onPopulationChange(null);
+                  return;
+                }
+
+                const parsed = Number(value) as PopulationCible;
+                onPopulationChange(parsed);
+              }}
               clearable
             />
           </Grid.Col>
@@ -57,11 +66,19 @@ export function SessionFilters({
               label="Mode de delivrance"
               placeholder="Tous"
               data={[
-                { value: "Presentiel", label: "Presentiel" },
-                { value: "ADistance", label: "A distance" },
+                { value: String(ModeDelivrance.Presentiel), label: modeLabels[ModeDelivrance.Presentiel] },
+                { value: String(ModeDelivrance.ADistance), label: modeLabels[ModeDelivrance.ADistance] },
               ]}
-              value={mode}
-              onChange={(value) => onModeChange((value as ModeDelivrance | null) ?? null)}
+              value={mode === null ? null : String(mode)}
+              onChange={(value) => {
+                if (!value) {
+                  onModeChange(null);
+                  return;
+                }
+
+                const parsed = Number(value) as ModeDelivrance;
+                onModeChange(parsed);
+              }}
               clearable
             />
           </Grid.Col>

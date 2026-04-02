@@ -175,6 +175,8 @@ public class PublicSessionsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(created.Id, payload!.Id);
         Assert.Equal("Detail Session", payload.CoursNom);
         Assert.Contains("Programme", payload.CoursDescription);
+        Assert.Equal(PopulationCible.EluCSE, payload.CoursPopulationCible);
+        Assert.Equal(ModeDelivrance.Presentiel, payload.ModeDelivrance);
     }
 
     [Fact]

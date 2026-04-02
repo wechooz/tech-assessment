@@ -1,16 +1,27 @@
 import dayjs from "dayjs";
 import type { ModeDelivrance, PopulationCible, SessionFilters } from "./types";
+import { ModeDelivrance as ModeDelivranceEnum, PopulationCible as PopulationCibleEnum } from "./types";
+
+export const modeLabels: Record<ModeDelivrance, string> = {
+  [ModeDelivranceEnum.Presentiel]: "Présentiel",
+  [ModeDelivranceEnum.ADistance]: "À distance",
+};
+
+export const populationLabels: Record<PopulationCible, string> = {
+  [PopulationCibleEnum.EluCSE]: "Elu CSE",
+  [PopulationCibleEnum.PresidentCSE]: "President CSE",
+};
 
 export function formatDate(value: string) {
   return dayjs(value).format("DD MMMM YYYY");
 }
 
 export function populationLabel(population: PopulationCible) {
-  return population === "EluCSE" ? "Elu CSE" : "President CSE";
+  return populationLabels[population];
 }
 
 export function modeLabel(mode: ModeDelivrance) {
-  return mode === "Presentiel" ? "Presentiel" : "A distance";
+  return modeLabels[mode];
 }
 
 export function buildFilters(
