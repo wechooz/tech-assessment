@@ -1,0 +1,127 @@
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap");
+
+:root {
+  --brand-ink: #111827;
+  --brand-slate: #2b3448;
+  --brand-paper: #f7f5ef;
+  --brand-soft: #ebe6db;
+  --brand-accent: #f59e0b;
+  --brand-accent-2: #10b981;
+  --brand-danger: #ef4444;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Outfit", sans-serif;
+  color: var(--brand-ink);
+  background:
+    radial-gradient(1000px 420px at 0% -10%, rgba(245, 158, 11, 0.18), transparent 70%),
+    radial-gradient(900px 400px at 100% 0%, rgba(16, 185, 129, 0.18), transparent 70%),
+    linear-gradient(180deg, #fffef9 0%, #f4f0e5 100%);
+}
+
+.public-shell {
+  min-height: 100vh;
+  position: relative;
+  overflow-x: clip;
+}
+
+.public-shell::before,
+.public-shell::after {
+  content: "";
+  position: fixed;
+  width: 340px;
+  height: 340px;
+  border-radius: 999px;
+  filter: blur(70px);
+  z-index: -1;
+}
+
+.public-shell::before {
+  top: -120px;
+  right: -80px;
+  background: rgba(16, 185, 129, 0.2);
+}
+
+.public-shell::after {
+  bottom: -120px;
+  left: -80px;
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.hero-title {
+  font-family: "Space Grotesk", sans-serif;
+  letter-spacing: -0.03em;
+  line-height: 1.03;
+  margin: 0;
+}
+
+.hero-subtitle {
+  max-width: 680px;
+  color: var(--brand-slate);
+}
+
+.panel-card {
+  backdrop-filter: blur(4px);
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(17, 24, 39, 0.08);
+}
+
+.session-card {
+  height: 100%;
+  border: 1px solid rgba(17, 24, 39, 0.1);
+  background: rgba(255, 255, 255, 0.84);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  animation: reveal 500ms ease both;
+}
+
+.session-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px rgba(17, 24, 39, 0.12);
+  border-color: rgba(17, 24, 39, 0.28);
+}
+
+.session-kicker {
+  font-weight: 700;
+  color: var(--brand-slate);
+}
+
+.session-title {
+  font-family: "Space Grotesk", sans-serif;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.session-chapo {
+  color: rgba(43, 52, 72, 0.88);
+}
+
+.markdown-content p,
+.markdown-content li {
+  color: rgba(43, 52, 72, 0.95);
+  line-height: 1.65;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4 {
+  font-family: "Space Grotesk", sans-serif;
+  letter-spacing: -0.02em;
+  margin-top: 1.3rem;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -1,4 +1,5 @@
 using WeChooz.TechAssessment.Core.Domain.Interfaces;
+using WeChooz.TechAssessment.Core.Domain.Enums;
 using WeChooz.TechAssessment.Web.Models;
 
 namespace WeChooz.TechAssessment.Web.Sessions;
@@ -7,6 +8,46 @@ public static class SessionsEndpoints
 {
     public static IEndpointRouteBuilder MapSessionsEndpoints(this IEndpointRouteBuilder app)
     {
+        var publicGroup = app.MapGroup("_api/public/sessions").AllowAnonymous();
+
+        publicGroup.MapGet("", async (
+            PopulationCible? populationCible,
+            ModeDelivrance? modeDelivrance,
+            DateOnly? startFrom,
+            DateOnly? startTo,
+            ISessionRepository repo,
+            CancellationToken ct) =>
+        {
+            var query = (await repo.GetAllAsync(ct))
+                .Where(s => s.Cours.CapaciteMaximale - s.Participants.Count > 0)
+                .AsEnumerable();
+
+            if (populationCible is not null)
+                query = query.Where(s => s.Cours.PopulationCible == populationCible);
+
+            if (modeDelivrance is not null)
+                query = query.Where(s => s.ModeDelivrance == modeDelivrance);
+
+            if (startFrom is not null)
+                query = query.Where(s => DateOnly.FromDateTime(s.DateDebut) >= startFrom.Value);
+
+            if (startTo is not null)
+                query = query.Where(s => DateOnly.FromDateTime(s.DateDebut) <= startTo.Value);
+
+            return Results.Ok(query
+                .OrderBy(s => s.DateDebut)
+                .Select(ToPublicResponse));
+        });
+
+        publicGroup.MapGet("{id:guid}", async (Guid id, ISessionRepository repo, CancellationToken ct) =>
+        {
+            var session = await repo.GetByIdWithParticipantsAsync(id, ct);
+            if (session is null || session.Cours.CapaciteMaximale - session.Participants.Count <= 0)
+                return Results.NotFound();
+
+            return Results.Ok(ToPublicResponse(session));
+        });
+
         var group = app.MapGroup("_api/sessions").RequireAuthorization();
 
         group.MapGet("", async (ISessionRepository repo, CancellationToken ct) =>
@@ -60,4 +101,9 @@ public static class SessionsEndpoints
         new(s.Id, s.CoursId, s.Cours.Nom, s.Cours.Duree, s.Cours.PopulationCible, s.Cours.CapaciteMaximale,
             s.Cours.FormateurNom, s.Cours.FormateurPrenom, s.DateDebut, s.ModeDelivrance,
             s.Participants.Count, s.Cours.CapaciteMaximale - s.Participants.Count);
+
+    private static PublicSessionResponse ToPublicResponse(Core.Domain.Entities.Session s) =>
+        new(s.Id, s.CoursId, s.Cours.Nom, s.Cours.Chapo, s.Cours.Description, s.Cours.Duree, s.Cours.PopulationCible,
+            s.Cours.CapaciteMaximale, s.Cours.FormateurNom, s.Cours.FormateurPrenom,
+            s.DateDebut, s.ModeDelivrance, s.Participants.Count, s.Cours.CapaciteMaximale - s.Participants.Count);
 }

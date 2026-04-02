@@ -17,6 +17,23 @@ public record SessionResponse(
     int PlacesRestantes
 );
 
+public record PublicSessionResponse(
+    Guid Id,
+    Guid CoursId,
+    string CoursNom,
+    string CoursChapo,
+    string CoursDescription,
+    int CoursDuree,
+    PopulationCible CoursPopulationCible,
+    int CoursCapaciteMaximale,
+    string CoursFormateurNom,
+    string CoursFormateurPrenom,
+    DateTime DateDebut,
+    ModeDelivrance ModeDelivrance,
+    int NombreParticipants,
+    int PlacesRestantes
+);
+
 public record CreateSessionRequest(
     Guid CoursId,
     DateTime DateDebut,
