@@ -23,6 +23,7 @@ public static class ParticipantsEndpoints
             if (session is null) return Results.NotFound("Session introuvable.");
             if (session.Participants.Count >= session.Cours.CapaciteMaximale) return Results.BadRequest("La session est complète.");
             if (string.IsNullOrWhiteSpace(req.Email)) return Results.BadRequest("L'email est obligatoire.");
+            if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(req.Email)) return Results.BadRequest("L'email n'est pas valide.");
 
             var participant = new Core.Domain.Entities.Participant
             {
@@ -39,6 +40,8 @@ public static class ParticipantsEndpoints
         {
             var existing = await repo.GetByIdAsync(id, ct);
             if (existing is null || existing.SessionId != sessionId) return Results.NotFound();
+
+            if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(req.Email)) return Results.BadRequest("L'email n'est pas valide.");
 
             existing.Nom = req.Nom.Trim(); existing.Prenom = req.Prenom.Trim();
             existing.Email = req.Email.Trim().ToLowerInvariant(); existing.NomEntreprise = req.NomEntreprise.Trim();

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace WeChooz.TechAssessment.Web.Models;
 
 public record ParticipantResponse(
@@ -12,13 +14,13 @@ public record ParticipantResponse(
 public record AddParticipantRequest(
     string Nom,
     string Prenom,
-    string Email,
+    [property: EmailAddress] string Email,
     string NomEntreprise
 );
 
 public record UpdateParticipantRequest(
     string Nom,
     string Prenom,
-    string Email,
+    [property: EmailAddress] string Email,
     string NomEntreprise
 );
